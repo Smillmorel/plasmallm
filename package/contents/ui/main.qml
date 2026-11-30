@@ -2248,7 +2248,8 @@ PlasmoidItem {
         showApiKeyMigrationNotice = false;
         currentChatFile = "";
         sessionAutoMode = false;
-        sessionFullAutoMode = false;
+        // Full auto is a session-wide choice, not a per-chat one. Keep it on
+        // when starting a new chat; only /auto (or the header toggle) clears it.
         root.pendingToolCalls = [];
         root.invalidateCommandValidation();
         root.activeSkills = [];
@@ -2260,7 +2261,9 @@ PlasmoidItem {
         root.isCompacting = false;
         root.chatTitle = "";
         if (systemPromptReady) {
-            var prompt = Api.buildSystemPrompt(sysInfo, Plasmoid.configuration.systemPrompt, getSystemPromptOptions({ autoMode: false }));
+            // Use the live auto state so a preserved full-auto session still
+            // gets the skip-approvals instructions in the new chat.
+            var prompt = Api.buildSystemPrompt(sysInfo, Plasmoid.configuration.systemPrompt, getSystemPromptOptions());
             chatMessages.append({ msgId: "msg_sys_0", turnId: "turn_0", role: "system", content: prompt });
         }
     }
