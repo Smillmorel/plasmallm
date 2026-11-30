@@ -833,7 +833,12 @@ Kirigami.AbstractCard {
             // building them eagerly costs time for every chat row.
             Loader {
                 id: hoverToolbarLoader
-                anchors.fill: parent
+                // Anchor the loader itself to the corner. If it fills the
+                // bubble, Loader resizes the toolbar item to the full bubble
+                // and the background covers the message.
+                anchors.bottom: parent.bottom
+                anchors.right: parent.right
+                anchors.margins: Kirigami.Units.smallSpacing
                 z: 10
                 active: bubble.bubbleHovered && !messageItem.isEditing
                          && !messageItem.isAwaitingResponse
@@ -846,14 +851,19 @@ Kirigami.AbstractCard {
                 id: hoverToolbarComponent
                 Rectangle {
                     id: hoverToolbar
-                    anchors.bottom: parent.bottom
-                    anchors.right: parent.right
-                    anchors.margins: Kirigami.Units.smallSpacing
+                    width: implicitWidth
+                    height: implicitHeight
                     implicitWidth: actionRow.implicitWidth + (Kirigami.Units.smallSpacing * 2)
                     implicitHeight: actionRow.implicitHeight + (Kirigami.Units.smallSpacing * 2)
                     radius: Math.max(4, messageItem.bubblePadding / 3)
-                    color: Kirigami.Theme.backgroundColor
-                    border.color: Kirigami.Theme.alternateBackgroundColor
+                    // Translucent so the text underneath remains legible
+                    // without a solid block sitting over the message.
+                    color: Qt.rgba(Kirigami.Theme.backgroundColor.r,
+                                   Kirigami.Theme.backgroundColor.g,
+                                   Kirigami.Theme.backgroundColor.b, 0.85)
+                    border.color: Qt.rgba(Kirigami.Theme.alternateBackgroundColor.r,
+                                          Kirigami.Theme.alternateBackgroundColor.g,
+                                          Kirigami.Theme.alternateBackgroundColor.b, 0.9)
                     border.width: 1
                     visible: bubble.bubbleHovered && !messageItem.isEditing
                              && !messageItem.isAwaitingResponse
