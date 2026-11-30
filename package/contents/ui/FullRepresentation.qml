@@ -305,7 +305,10 @@ PlasmaExtras.Representation {
     // History sidebar vs header button. Auto shows the sidebar when both
     // minimum widths fit; a forced sidebar raises the minimum width instead.
     readonly property real minChatWidth: Kirigami.Units.gridUnit * 20
-    readonly property real minHistorySidebarWidth: 250
+    // Narrow enough to be out of the way, wide enough for a chat title.
+    readonly property real minHistorySidebarWidth: Kirigami.Units.gridUnit * 8
+    readonly property real maxHistorySidebarWidth: Math.max(minHistorySidebarWidth,
+                                                             width - minChatWidth)
     readonly property bool historyListAvailable: Plasmoid.configuration.showIconHistory
         && Plasmoid.configuration.saveChatHistory
         && Plasmoid.configuration.chatSaveFormat === "jsonl"
@@ -317,9 +320,14 @@ PlasmaExtras.Representation {
                                   width, minHistorySidebarWidth, minChatWidth) === "sidebar"
     readonly property bool historySidebarShown: historySidebarActive && !historySidebarCollapsed
     readonly property bool showChatSummaries: (Plasmoid.configuration.chatSummaryMode || "off") !== "off"
-    // Grows with the view but never takes the chat below its minimum.
+    // Live width while the divider is being dragged; -1 uses the saved width.
+    property real _draggedSidebarWidth: -1
     readonly property real historySidebarWidth: Math.max(minHistorySidebarWidth,
-        Math.min(Kirigami.Units.gridUnit * 18, width * 0.28, width - minChatWidth))
+        Math.min(maxHistorySidebarWidth,
+                 _draggedSidebarWidth > 0
+                    ? _draggedSidebarWidth
+                    : (Plasmoid.configuration.historySidebarWidth
+                       || Kirigami.Units.gridUnit * 11)))
     
     header: PlasmaExtras.BasicPlasmoidHeading {
         contentItem: RowLayout {
@@ -1018,6 +1026,42 @@ PlasmaExtras.Representation {
             anchors.top: parent.top
             anchors.bottom: parent.bottom
             visible: historySidebar.visible
+        }
+
+        // Drag the divider to resize the history sidebar. The width is
+        // persisted in historySidebarWidth; the chat keeps minChatWidth.
+        MouseArea {
+            id: historySidebarResizeHandle
+            anchors.horizontalCenter: historySidebar.right
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            width: 8
+            z: 2
+            visible: historySidebar.visible
+            cursorShape: Qt.SplitHCursor
+            acceptedButtons: Qt.LeftButton
+            preventStealing: true
+
+            property real _pressX: 0
+            property real _pressWidth: 0
+
+            onPressed: function(mouse) {
+                _pressX = mapToItem(representationContent, mouse.x, mouse.y).x;
+                _pressWidth = fullRep.historySidebarWidth;
+                fullRep._draggedSidebarWidth = _pressWidth;
+            }
+            onPositionChanged: function(mouse) {
+                if (!pressed) return;
+                var dx = mapToItem(representationContent, mouse.x, mouse.y).x - _pressX;
+                fullRep._draggedSidebarWidth = Math.max(fullRep.minHistorySidebarWidth,
+                    Math.min(fullRep.maxHistorySidebarWidth, _pressWidth + dx));
+            }
+            onReleased: {
+                if (fullRep._draggedSidebarWidth > 0)
+                    Plasmoid.configuration.historySidebarWidth = Math.round(fullRep._draggedSidebarWidth);
+                fullRep._draggedSidebarWidth = -1;
+            }
+            onCanceled: fullRep._draggedSidebarWidth = -1
         }
 
         ColumnLayout {

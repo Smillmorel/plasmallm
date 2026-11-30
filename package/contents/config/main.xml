@@ -692,6 +692,12 @@ General-purpose assistant. Keep responses short (~1 paragraph) unless more detai
       <label>History sidebar hidden with the header toggle</label>
       <default>false</default>
     </entry>
+    <entry name="historySidebarWidth" type="Int">
+      <label>History sidebar width in pixels</label>
+      <default>200</default>
+      <min>140</min>
+      <max>600</max>
+    </entry>
     <entry name="showIconCopy" type="Bool">
       <label>Show Copy icon in header</label>
       <default>false</default>
