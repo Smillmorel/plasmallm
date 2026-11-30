@@ -306,9 +306,10 @@ PlasmaExtras.Representation {
     // minimum widths fit; a forced sidebar raises the minimum width instead.
     readonly property real minChatWidth: Kirigami.Units.gridUnit * 20
     // Narrow enough to be out of the way, wide enough for a chat title.
-    readonly property real minHistorySidebarWidth: Kirigami.Units.gridUnit * 8
+    readonly property real minHistorySidebarWidth: 100
+    // Respect the configured 800px ceiling and always leave room for chat.
     readonly property real maxHistorySidebarWidth: Math.max(minHistorySidebarWidth,
-                                                             width - minChatWidth)
+                                                             Math.min(800, width - minChatWidth))
     readonly property bool historyListAvailable: Plasmoid.configuration.showIconHistory
         && Plasmoid.configuration.saveChatHistory
         && Plasmoid.configuration.chatSaveFormat === "jsonl"
