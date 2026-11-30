@@ -197,14 +197,19 @@ function buildContentArray(text, attachments) {
 function parseSSEChunks(buffer, lastIndex) {
     var tokens = [];
     var searchFrom = lastIndex;
+    var sawData = false;
     while (true) {
         var nlPos = buffer.indexOf("\n", searchFrom);
         if (nlPos === -1) break; // incomplete line — wait for more data
         var line = buffer.substring(searchFrom, nlPos).replace(/\r$/, "");
         searchFrom = nlPos + 1;
         if (line === "") continue;
-        if (line.substring(0, 6) !== "data: ") continue;
-        var payload = line.substring(6);
+        // SSE allows an optional single space after the colon ("data: {...}"
+        // and "data:{...}" are both valid).
+        if (line.substring(0, 5) !== "data:") continue;
+        sawData = true;
+        var payload = line.substring(5);
+        if (payload.charAt(0) === " ") payload = payload.substring(1);
         if (payload === "[DONE]") {
             tokens.push({ done: true });
             continue;
@@ -217,6 +222,9 @@ function parseSSEChunks(buffer, lastIndex) {
             }
             if (obj.choices && obj.choices[0]) {
                 var choice = obj.choices[0];
+                if (choice.finish_reason) {
+                    tokens.push({ finish_reason: choice.finish_reason });
+                }
                 if (choice.delta) {
                     var delta = choice.delta;
                     if (typeof delta.content === "string" && delta.content.length > 0) {
@@ -248,7 +256,7 @@ function parseSSEChunks(buffer, lastIndex) {
             // skip unparseable chunks
         }
     }
-    return { tokens: tokens, newIndex: searchFrom };
+    return { tokens: tokens, newIndex: searchFrom, sawData: sawData };
 }
 
 function sendStreaming(opts) {
@@ -288,6 +296,8 @@ function sendStreaming(opts) {
     var accumulatedCitations = [];
     var streamDone = false;
     var completeCalled = false;
+    var sawSSE = false;
+    var finishReason = "";
 
     function pushCitations(list) {
         if (!list || !Array.isArray(list)) return;
@@ -301,9 +311,14 @@ function sendStreaming(opts) {
 
     function processBuffer() {
         var result = parseSSEChunks(xhr.responseText, lastParseIndex);
+        if (result.sawData) sawSSE = true;
         lastParseIndex = result.newIndex;
         for (var i = 0; i < result.tokens.length; i++) {
             var tok = result.tokens[i];
+            if (tok.finish_reason) {
+                finishReason = tok.finish_reason;
+                continue;
+            }
             if (tok.done) {
                 streamDone = true;
                 continue;
@@ -403,6 +418,18 @@ function sendStreaming(opts) {
         if (accumulatedText.length > 0) {
             if (accumulatedCitations.length > 0) formatCitations();
             onComplete(accumulatedText, null, null, null);
+            return;
+        }
+
+        // A real SSE stream with no content chunks is not JSON. This happens
+        // when the model spends the whole token budget on reasoning (llama.cpp
+        // reports finish_reason "length" and only reasoning_content deltas).
+        // Report that instead of trying to JSON.parse the raw SSE text.
+        if (sawSSE) {
+            var emptyMsg = finishReason === "length"
+                ? i18n("The model hit the token limit while reasoning and returned no answer. Increase Max tokens or disable thinking for this model.")
+                : i18n("The model returned no answer in the streaming response.");
+            onComplete("", emptyMsg, null, null);
             return;
         }
 

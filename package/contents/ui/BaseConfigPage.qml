@@ -407,6 +407,8 @@ SimpleKCM {
     property string cfg_chatHistoryLayoutDefault
     property bool cfg_historySidebarCollapsed
     property bool cfg_historySidebarCollapsedDefault
+    property int cfg_historySidebarWidth
+    property int cfg_historySidebarWidthDefault
     property bool cfg_showIconCopy
     property bool cfg_showIconCopyDefault
     property bool cfg_showIconCompacted
