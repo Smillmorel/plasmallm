@@ -4668,6 +4668,22 @@ PlasmoidItem {
         currentChatFile = "";
     }
 
+    function deleteChatFile(filePath) {
+        if (!filePath) return;
+        var name = String(filePath).split("/").pop();
+        var cmd = "rm -f '" + String(filePath).replace(/'/g, "'\\''") + "'";
+        executable.connectSource(cmd);
+        for (var i = historyFilesModel.count - 1; i >= 0; i--) {
+            if (historyFilesModel.get(i).name === name) {
+                historyFilesModel.remove(i);
+                break;
+            }
+        }
+        // Removing the open chat leaves nothing to resume; start a new one.
+        if (currentChatFile === name)
+            clearChat();
+    }
+
     function saveScript(filePath, content) {
         var escaped = content.replace(/'/g, "'\\''");
         var cmd = "printf '%s' '" + escaped + "' > '" + filePath.replace(/'/g, "'\\''") + "' && chmod +x '" + filePath.replace(/'/g, "'\\''") + "'";

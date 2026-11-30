@@ -23,6 +23,7 @@ ColumnLayout {
 
     signal newChatRequested()
     signal chatChosen(string file)
+    signal chatDeleteRequested(string file)
     signal openFolderRequested()
     signal clearAllRequested()
 
@@ -93,25 +94,45 @@ ColumnLayout {
                     PlasmaComponents.ToolTip.visible: hovered && PlasmaComponents.ToolTip.text !== ""
                         && (!!shownTitle || previewLabel.truncated)
 
-                    contentItem: ColumnLayout {
+                    contentItem: RowLayout {
                         spacing: Kirigami.Units.smallSpacing
 
-                        PlasmaComponents.Label {
-                            id: previewLabel
+                        ColumnLayout {
                             Layout.fillWidth: true
-                            visible: text.length > 0
-                            text: entry.label
-                            wrapMode: Text.Wrap
-                            maximumLineCount: 2
-                            elide: Text.ElideRight
+                            spacing: Kirigami.Units.smallSpacing
+
+                            PlasmaComponents.Label {
+                                id: previewLabel
+                                Layout.fillWidth: true
+                                visible: text.length > 0
+                                text: entry.label
+                                wrapMode: Text.Wrap
+                                maximumLineCount: 2
+                                elide: Text.ElideRight
+                            }
+
+                            PlasmaComponents.Label {
+                                Layout.fillWidth: true
+                                text: model.when || model.dateTime || model.name || ""
+                                font: Kirigami.Theme.smallFont
+                                opacity: 0.7
+                                elide: Text.ElideRight
+                            }
                         }
 
-                        PlasmaComponents.Label {
-                            Layout.fillWidth: true
-                            text: model.when || model.dateTime || model.name || ""
-                            font: Kirigami.Theme.smallFont
-                            opacity: 0.7
-                            elide: Text.ElideRight
+                        PlasmaComponents.ToolButton {
+                            Layout.alignment: Qt.AlignVCenter
+                            icon.name: "edit-delete"
+                            display: QQC2.AbstractButton.IconOnly
+                            // Keep the slot reserved so hovering does not
+                            // reflow the title; only the opacity changes.
+                            opacity: entry.hovered ? 1 : 0
+                            enabled: entry.hovered
+                            Accessible.name: i18n("Delete chat")
+                            PlasmaComponents.ToolTip.text: i18n("Delete chat")
+                            PlasmaComponents.ToolTip.delay: Kirigami.Units.toolTipDelay
+                            PlasmaComponents.ToolTip.visible: hovered
+                            onClicked: sidebar.chatDeleteRequested(model.file)
                         }
                     }
 

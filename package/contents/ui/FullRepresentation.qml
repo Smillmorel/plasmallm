@@ -1017,8 +1017,66 @@ PlasmaExtras.Representation {
                 root.loadChatJsonl(file);
                 inputField.forceActiveFocus();
             }
+            onChatDeleteRequested: function(file) {
+                deleteChatSheet.chatFile = file;
+                deleteChatSheet.open();
+            }
             onOpenFolderRequested: root.openChatsFolder()
             onClearAllRequested: clearHistorySheet.open()
+        }
+
+        QQC2.Popup {
+            id: deleteChatSheet
+            parent: QQC2.Overlay.overlay
+            x: Math.round((parent.width - width) / 2)
+            y: Math.round((parent.height - height) / 2)
+            modal: true
+            focus: true
+            closePolicy: QQC2.Popup.CloseOnEscape | QQC2.Popup.CloseOnPressOutside
+            padding: Kirigami.Units.largeSpacing
+
+            property string chatFile: ""
+
+            background: Rectangle {
+                color: Kirigami.Theme.backgroundColor
+                border.color: Kirigami.Theme.focusColor
+                border.width: 1
+                radius: Kirigami.Units.smallSpacing
+            }
+
+            contentItem: ColumnLayout {
+                spacing: Kirigami.Units.largeSpacing
+
+                PlasmaComponents.Label {
+                    text: i18n("Delete Chat")
+                    font.bold: true
+                }
+
+                PlasmaComponents.Label {
+                    Layout.preferredWidth: Kirigami.Units.gridUnit * 16
+                    text: i18n("Are you sure you want to delete this chat? This cannot be undone.")
+                    wrapMode: Text.WordWrap
+                    opacity: 0.7
+                }
+
+                RowLayout {
+                    Layout.alignment: Qt.AlignRight
+                    spacing: Kirigami.Units.smallSpacing
+
+                    PlasmaComponents.Button {
+                        text: i18n("Delete")
+                        icon.name: "edit-delete"
+                        onClicked: {
+                            root.deleteChatFile(deleteChatSheet.chatFile);
+                            deleteChatSheet.close();
+                        }
+                    }
+                    PlasmaComponents.Button {
+                        text: i18n("Cancel")
+                        onClicked: deleteChatSheet.close()
+                    }
+                }
+            }
         }
 
         Kirigami.Separator {

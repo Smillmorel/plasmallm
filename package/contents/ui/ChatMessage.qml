@@ -451,7 +451,10 @@ Kirigami.AbstractCard {
                     PlasmaComponents.Label {
                         id: thinkingText
                         width: parent.width
-                        text: thinking
+                        // Do not lay out collapsed thinking text: histories can
+                        // contain several KB of reasoning per turn, and hidden
+                        // Text still shapes its content on creation.
+                        text: thinkingCheck.checked ? thinking : ""
                         // Break long unbroken tokens (URLs, base64, minified
                         // code) instead of letting them overflow the bubble.
                         wrapMode: Text.WrapAtWordBoundaryOrAnywhere
@@ -825,92 +828,108 @@ Kirigami.AbstractCard {
                 }
             }
 
-            // Action Buttons Toolbar for Bubble (shown on hover only with opaque background)
-            Rectangle {
-                id: hoverToolbar
-                anchors.bottom: parent.bottom
-                anchors.right: parent.right
-                anchors.margins: Kirigami.Units.smallSpacing
-                implicitWidth: actionRow.implicitWidth + (Kirigami.Units.smallSpacing * 2)
-                implicitHeight: actionRow.implicitHeight + (Kirigami.Units.smallSpacing * 2)
-                radius: Math.max(4, messageItem.bubblePadding / 3)
-                color: Kirigami.Theme.backgroundColor
-                border.color: Kirigami.Theme.alternateBackgroundColor
-                border.width: 1
-                visible: bubble.bubbleHovered && !messageItem.isEditing
+            // Action Buttons Toolbar for Bubble. A Loader keeps the five
+            // buttons and their tooltips out of the delegate until hovered;
+            // building them eagerly costs time for every chat row.
+            Loader {
+                id: hoverToolbarLoader
+                anchors.fill: parent
+                z: 10
+                active: bubble.bubbleHovered && !messageItem.isEditing
                          && !messageItem.isAwaitingResponse
                          && !(root && root.isLoading)
                          && (messageItem.isUser || (messageItem.isAssistant && messageItem.strippedContent.length > 0))
-                z: 10
+                sourceComponent: hoverToolbarComponent
+            }
 
-                RowLayout {
-                    id: actionRow
-                    anchors.centerIn: parent
-                    spacing: 2
+            Component {
+                id: hoverToolbarComponent
+                Rectangle {
+                    id: hoverToolbar
+                    anchors.bottom: parent.bottom
+                    anchors.right: parent.right
+                    anchors.margins: Kirigami.Units.smallSpacing
+                    implicitWidth: actionRow.implicitWidth + (Kirigami.Units.smallSpacing * 2)
+                    implicitHeight: actionRow.implicitHeight + (Kirigami.Units.smallSpacing * 2)
+                    radius: Math.max(4, messageItem.bubblePadding / 3)
+                    color: Kirigami.Theme.backgroundColor
+                    border.color: Kirigami.Theme.alternateBackgroundColor
+                    border.width: 1
+                    visible: bubble.bubbleHovered && !messageItem.isEditing
+                             && !messageItem.isAwaitingResponse
+                             && !(root && root.isLoading)
+                             && (messageItem.isUser || (messageItem.isAssistant && messageItem.strippedContent.length > 0))
+                    z: 10
 
-                    PlasmaComponents.ToolButton {
-                        icon.name: "edit-copy"
-                        display: PlasmaComponents.ToolButton.IconOnly
-                        PlasmaComponents.ToolTip.text: i18n("Copy to clipboard")
-                        PlasmaComponents.ToolTip.delay: Kirigami.Units.toolTipDelay
-                        PlasmaComponents.ToolTip.visible: hovered && PlasmaComponents.ToolTip.text !== ""
-                        onClicked: {
-                            var temp = Qt.createQmlObject('import QtQuick 2.0; TextEdit { visible: false }', messageItem);
-                            temp.text = messageItem.strippedContent;
-                            temp.selectAll();
-                            temp.copy();
-                            temp.destroy();
+                    RowLayout {
+                        id: actionRow
+                        anchors.centerIn: parent
+                        spacing: 2
+
+                        PlasmaComponents.ToolButton {
+                            icon.name: "edit-copy"
+                            display: PlasmaComponents.ToolButton.IconOnly
+                            PlasmaComponents.ToolTip.text: i18n("Copy to clipboard")
+                            PlasmaComponents.ToolTip.delay: Kirigami.Units.toolTipDelay
+                            PlasmaComponents.ToolTip.visible: hovered && PlasmaComponents.ToolTip.text !== ""
+                            onClicked: {
+                                var temp = Qt.createQmlObject('import QtQuick 2.0; TextEdit { visible: false }', messageItem);
+                                temp.text = messageItem.strippedContent;
+                                temp.selectAll();
+                                temp.copy();
+                                temp.destroy();
+                            }
                         }
-                    }
 
-                    PlasmaComponents.ToolButton {
-                        icon.name: "document-edit"
-                        display: PlasmaComponents.ToolButton.IconOnly
-                        PlasmaComponents.ToolTip.text: messageItem.isUser ? i18n("Edit message") : i18n("Edit response")
-                        PlasmaComponents.ToolTip.delay: Kirigami.Units.toolTipDelay
-                        PlasmaComponents.ToolTip.visible: hovered && PlasmaComponents.ToolTip.text !== ""
-                        onClicked: {
-                            messageItem.editDraft = messageItem.content;
-                            messageItem.isEditing = true;
+                        PlasmaComponents.ToolButton {
+                            icon.name: "document-edit"
+                            display: PlasmaComponents.ToolButton.IconOnly
+                            PlasmaComponents.ToolTip.text: messageItem.isUser ? i18n("Edit message") : i18n("Edit response")
+                            PlasmaComponents.ToolTip.delay: Kirigami.Units.toolTipDelay
+                            PlasmaComponents.ToolTip.visible: hovered && PlasmaComponents.ToolTip.text !== ""
+                            onClicked: {
+                                messageItem.editDraft = messageItem.content;
+                                messageItem.isEditing = true;
+                            }
                         }
-                    }
 
-                    PlasmaComponents.ToolButton {
-                        icon.name: "view-refresh"
-                        display: PlasmaComponents.ToolButton.IconOnly
-                        PlasmaComponents.ToolTip.text: messageItem.isUser ? i18n("Retry from here") : i18n("Regenerate response")
-                        PlasmaComponents.ToolTip.delay: Kirigami.Units.toolTipDelay
-                        PlasmaComponents.ToolTip.visible: hovered && PlasmaComponents.ToolTip.text !== ""
-                        onClicked: messageItem.retryRequested(messageItem.messageIndex)
-                    }
+                        PlasmaComponents.ToolButton {
+                            icon.name: "view-refresh"
+                            display: PlasmaComponents.ToolButton.IconOnly
+                            PlasmaComponents.ToolTip.text: messageItem.isUser ? i18n("Retry from here") : i18n("Regenerate response")
+                            PlasmaComponents.ToolTip.delay: Kirigami.Units.toolTipDelay
+                            PlasmaComponents.ToolTip.visible: hovered && PlasmaComponents.ToolTip.text !== ""
+                            onClicked: messageItem.retryRequested(messageItem.messageIndex)
+                        }
 
-                    PlasmaComponents.ToolButton {
-                        icon.name: "share"
-                        visible: messageItem.isCommandOutput && !messageItem.shared
-                        PlasmaComponents.ToolTip.text: i18n("Share output with assistant")
-                        PlasmaComponents.ToolTip.delay: Kirigami.Units.toolTipDelay
-                        PlasmaComponents.ToolTip.visible: hovered && PlasmaComponents.ToolTip.text !== ""
-                        onClicked: messageItem.shareRequested(messageItem.messageIndex)
-                    }
+                        PlasmaComponents.ToolButton {
+                            icon.name: "share"
+                            visible: messageItem.isCommandOutput && !messageItem.shared
+                            PlasmaComponents.ToolTip.text: i18n("Share output with assistant")
+                            PlasmaComponents.ToolTip.delay: Kirigami.Units.toolTipDelay
+                            PlasmaComponents.ToolTip.visible: hovered && PlasmaComponents.ToolTip.text !== ""
+                            onClicked: messageItem.shareRequested(messageItem.messageIndex)
+                        }
 
-                    PlasmaComponents.ToolButton {
-                        id: ttsButton
-                        visible: !messageItem.isUser && !messageItem.isCommandOutput && (typeof root !== "undefined" && root.ttsEnabled)
-                        icon.name: (typeof root !== "undefined" && root.isSpeaking && root.speakingMessageIndex === messageItem.messageIndex)
-                            ? "media-playback-stop"
-                            : "audio-volume-high"
-                        display: PlasmaComponents.ToolButton.IconOnly
-                        PlasmaComponents.ToolTip.text: (typeof root !== "undefined" && root.isSpeaking && root.speakingMessageIndex === messageItem.messageIndex)
-                            ? i18n("Stop reading")
-                            : i18n("Read aloud")
-                        PlasmaComponents.ToolTip.delay: Kirigami.Units.toolTipDelay
-                        PlasmaComponents.ToolTip.visible: hovered && PlasmaComponents.ToolTip.text !== ""
-                        onClicked: {
-                            if (typeof root !== "undefined") {
-                                if (root.isSpeaking && root.speakingMessageIndex === messageItem.messageIndex) {
-                                    root.stopSpeech();
-                                } else {
-                                    root.speakMessage(messageItem.content, messageItem.messageIndex, null, messageItem.ttsStyleHint);
+                        PlasmaComponents.ToolButton {
+                            id: ttsButton
+                            visible: !messageItem.isUser && !messageItem.isCommandOutput && (typeof root !== "undefined" && root.ttsEnabled)
+                            icon.name: (typeof root !== "undefined" && root.isSpeaking && root.speakingMessageIndex === messageItem.messageIndex)
+                                ? "media-playback-stop"
+                                : "audio-volume-high"
+                            display: PlasmaComponents.ToolButton.IconOnly
+                            PlasmaComponents.ToolTip.text: (typeof root !== "undefined" && root.isSpeaking && root.speakingMessageIndex === messageItem.messageIndex)
+                                ? i18n("Stop reading")
+                                : i18n("Read aloud")
+                            PlasmaComponents.ToolTip.delay: Kirigami.Units.toolTipDelay
+                            PlasmaComponents.ToolTip.visible: hovered && PlasmaComponents.ToolTip.text !== ""
+                            onClicked: {
+                                if (typeof root !== "undefined") {
+                                    if (root.isSpeaking && root.speakingMessageIndex === messageItem.messageIndex) {
+                                        root.stopSpeech();
+                                    } else {
+                                        root.speakMessage(messageItem.content, messageItem.messageIndex, null, messageItem.ttsStyleHint);
+                                    }
                                 }
                             }
                         }
@@ -921,12 +940,16 @@ Kirigami.AbstractCard {
 
         Loader {
             visible: isToolPending
+            // visible: false does not unload a Loader; without active the
+            // approval card would be built for every normal chat message.
+            active: isToolPending
             Layout.fillWidth: true
             sourceComponent: toolApprovalCardComponent
         }
 
         Loader {
             visible: isToolRunning || isToolResult
+            active: isToolRunning || isToolResult
             Layout.fillWidth: !(isSkillLoadedChip || (toolCollapsibleResult && !toolResultExpanded))
             sourceComponent: (isSkillLoadedChip || (toolCollapsibleResult && !toolResultExpanded)) ? toolPillComponent : toolResultBlockComponent
         }
