@@ -97,9 +97,22 @@ ${heredocDelim}
         *) PCMD="bash '\${CMD_FILE}' '\${OUT}'; rm -f '\${CMD_FILE}'" ;;
     esac
 fi
-tmux send-keys -t "\${SESSION}:" "\${PCMD}" ENTER
-while ! tmux capture-pane -t "\${SESSION}:" -p -S -200 | grep -q "__PLM_DONE_${marker}_"; do sleep 0.1; done
+# Leave copy mode first: keys sent while the pane is scrolled are consumed
+# by the mode instead of reaching the shell, which left the caller polling
+# forever for a completion marker that was never printed.
+tmux send-keys -t "\${SESSION}:" -X cancel 2>/dev/null || true
+# -l sends the line literally, so spaces/quotes are not parsed as key names.
+tmux send-keys -t "\${SESSION}:" -l "\${PCMD}"
+tmux send-keys -t "\${SESSION}:" ENTER
+_w=0
+while ! tmux capture-pane -t "\${SESSION}:" -p -S -200 | grep -q "__PLM_DONE_${marker}_"; do
+    _w=\$((_w + 1))
+    [ "\$_w" -ge 300 ] && break
+    sleep 0.1
+done
 EXIT=\$(tmux capture-pane -t "\${SESSION}:" -p -S -200 | grep -o "__PLM_DONE_${marker}_[0-9]*" | tail -1 | awk -F_ '{print \$NF}')
+# 124 = timeout, so the widget reports a failure instead of hanging on "running".
+[ -n "\${EXIT}" ] || EXIT=124
 cat "\${OUT}"; rm -f "\${OUT}" "\${CMD_FILE}" "\${RAW_FILE}"; exit "\${EXIT}"
         `.trim();
     } else {
@@ -153,7 +166,8 @@ function stopCommand(cfg, marker) {
     var be = backend(cfg);
     var sess = sessionName(cfg);
     if (be === "tmux") {
-        return `tmux send-keys -t '${sess}:' C-c "printf '\\n__PLM_DONE_${marker}_130\\n'" ENTER`;
+        // Cancel copy mode first, then stop the command and leave a marker.
+        return `tmux send-keys -t '${sess}:' -X cancel 2>/dev/null || true; tmux send-keys -t '${sess}:' C-c; tmux send-keys -t '${sess}:' -l "printf '\\n__PLM_DONE_${marker}_130\\n'"; tmux send-keys -t '${sess}:' ENTER`;
     } else {
         return `screen -S '${sess}' -p 0 -X eval "stuff \\003" "stuff \\"printf '\\\\n__PLM_DONE_${marker}_130\\\\n'\\\\015\\""`;
     }

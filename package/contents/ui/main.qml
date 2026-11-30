@@ -4624,10 +4624,13 @@ PlasmoidItem {
             var termScript =
                 "term=${TERMINAL:-$(kreadconfig6 --file kdeglobals --group General --key TerminalApplication 2>/dev/null)}; " +
                 "term=${term:-konsole}; ";
+            // $term may be a full command line (e.g. a flatpak terminal), so
+            // expand it unquoted. Quoting it made the whole line one executable
+            // name, which silently failed for terminals configured that way.
             if (be === "tmux") {
-                attachCmd = termScript + "\"$term\" -e tmux new-session -A -s \"" + sess + "\"";
+                attachCmd = termScript + "exec $term -e tmux new-session -A -s " + sess;
             } else {
-                attachCmd = termScript + "\"$term\" -e screen -xRR \"" + sess + "\"";
+                attachCmd = termScript + "exec $term -e screen -xRR " + sess;
             }
             var termCmdEnabled = "bash -c '" + attachCmd + "'";
             terminalCommands.push(termCmdEnabled);
@@ -4642,7 +4645,7 @@ PlasmoidItem {
         var innerScript =
             "term=${TERMINAL:-$(kreadconfig6 --file kdeglobals --group General --key TerminalApplication 2>/dev/null)}; " +
             "term=${term:-konsole}; " +
-            "\"$term\" -e bash -c \"read -e -i \\\"$PLASMA_LLM_CMD\\\" -p \\\"$ \\\" cmd && eval \\\"\\$cmd\\\"; exec bash -i\"";
+            "exec $term -e bash -c \"read -e -i \\\"$PLASMA_LLM_CMD\\\" -p \\\"$ \\\" cmd && eval \\\"\\$cmd\\\"; exec bash -i\"";
         var termCmd = "PLASMA_LLM_CMD='" + escaped + "' bash -c '" + innerScript + "'";
         terminalCommands.push(termCmd);
         executable.connectSource(termCmd);

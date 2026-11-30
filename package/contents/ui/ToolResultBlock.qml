@@ -81,6 +81,8 @@ Rectangle {
                 Layout.fillWidth: true
                 text: toolBlock.toolLabel
                 font.bold: true
+                wrapMode: Text.NoWrap
+                maximumLineCount: 1
                 elide: Text.ElideMiddle
             }
 
@@ -169,7 +171,9 @@ Rectangle {
                     return t;
                 }
                 textFormat: Text.PlainText
-                wrapMode: Text.Wrap
+                // Command output frequently contains long unbroken lines.
+                // Break them instead of overflowing the output box.
+                wrapMode: Text.WrapAnywhere
                 font.family: root.codeFontFamily
                 font.pointSize: root.codeFontPointSize
                 color: toolBlock.exitCode === 0 ? "white" : Kirigami.Theme.negativeTextColor

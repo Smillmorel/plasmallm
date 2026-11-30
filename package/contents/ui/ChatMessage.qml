@@ -452,7 +452,9 @@ Kirigami.AbstractCard {
                         id: thinkingText
                         width: parent.width
                         text: thinking
-                        wrapMode: Text.Wrap
+                        // Break long unbroken tokens (URLs, base64, minified
+                        // code) instead of letting them overflow the bubble.
+                        wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                         font.family: root.thoughtsFontFamily
                         font.pointSize: root.thoughtsFontPointSize
                         opacity: 0.8
@@ -687,7 +689,11 @@ Kirigami.AbstractCard {
                     Layout.fillWidth: true
                     visible: strippedContent.length > 0 && !isWebSearchResults && !isWebSearchRunning && !messageItem.isEditing
                     text: displayContent
-                    wrapMode: Text.Wrap
+                    // Wrap at word boundaries when possible, but break long
+                    // unbroken tokens rather than spilling past the bubble.
+                    // Wrapping is computed when the text changes, so it adds
+                    // no per-frame cost while scrolling.
+                    wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                     font.family: useConsoleStyle ? root.codeFontFamily : root.uiFontFamily
                     font.pointSize: useConsoleStyle ? root.codeFontPointSize : root.uiFontPointSize
                     color: isError ? Kirigami.Theme.negativeTextColor : messageItem.bubbleTextColor
@@ -931,7 +937,10 @@ Kirigami.AbstractCard {
             id: toolPillComponent
             Rectangle {
                 id: pill
-                radius: height / 2
+                // Rounded rectangle, not a stadium: the pill can be tall if a
+                // command preview is long, and radius: height / 2 made it oval.
+                radius: 4
+                clip: true
                 color: Kirigami.Theme.alternateBackgroundColor
                 border.color: Kirigami.Theme.disabledTextColor
                 border.width: 1
@@ -970,10 +979,15 @@ Kirigami.AbstractCard {
                     }
 
                     PlasmaComponents.Label {
+                        // resultLabel() already collapses the argument to one
+                        // bounded line; keep the label single-line so elision
+                        // is actual ellipsis, never clipped text.
                         text: messageItem.toolPillText
                         font: Kirigami.Theme.smallFont
                         color: Kirigami.Theme.disabledTextColor
-                        elide: Text.ElideMiddle
+                        wrapMode: Text.NoWrap
+                        maximumLineCount: 1
+                        elide: Text.ElideRight
                         Layout.maximumWidth: Kirigami.Units.gridUnit * 22
                     }
                 }

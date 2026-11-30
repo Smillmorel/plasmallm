@@ -92,25 +92,43 @@ function toolIconName(toolName) {
     return "services";
 }
 
+/**
+ * Collapse a tool argument into a short single-line label.
+ *
+ * The pill/header is one line by design, and commands can carry embedded
+ * newlines or be very large. Bound the scan before normalising whitespace so
+ * a huge argument cannot make layout expensive.
+ */
+function summarizeLabel(value, max) {
+    var limit = max || 140;
+    var s = String(value == null ? "" : value);
+    if (s.length > limit * 4)
+        s = s.substring(0, limit * 4);
+    s = s.replace(/\s+/g, " ").trim();
+    if (s.length > limit)
+        s = s.substring(0, limit - 1) + "…";
+    return s;
+}
+
 /** One-line descriptor for a finished tool result (icon label / collapsed pill). */
 function resultLabel(toolName, args, home) {
     var label = bareToolName(toolName);
     args = args || {};
     home = home || "$HOME";
     if (args.path) {
-        label += ": " + contractPath(args.path, home);
+        label += ": " + summarizeLabel(contractPath(args.path, home));
     } else if (args.url) {
-        label += ": " + args.url;
+        label += ": " + summarizeLabel(args.url);
     } else if (args.query) {
-        label += ": " + args.query;
+        label += ": " + summarizeLabel(args.query);
     } else if (args.command) {
-        label += ": " + args.command;
+        label += ": " + summarizeLabel(args.command);
     } else if (args.text) {
-        label += ": " + args.text;
+        label += ": " + summarizeLabel(args.text);
     } else if (args.target) {
-        label += ": " + args.target;
+        label += ": " + summarizeLabel(args.target);
     } else if (toolName === "plm_skill" && args.name) {
-        label += ": " + args.name;
+        label += ": " + summarizeLabel(args.name);
     } else if (toolName === "plm_set_tts_style") {
         label = args.style ? (args.style + " (" + (args.scope || "turn") + ")") : ("default (" + (args.scope || "turn") + ")");
     }
