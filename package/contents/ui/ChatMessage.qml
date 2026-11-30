@@ -54,6 +54,16 @@ Kirigami.AbstractCard {
     property bool toolExpanded: false
     property bool thinkingExpanded: false
 
+    // ListView recycles delegates. Drop transient per-message UI state so a
+    // recycled row does not inherit another message's expansion/edit mode
+    // (which would also change its height mid-scroll).
+    onMessageIndexChanged: {
+        thinkingExpanded = false;
+        toolExpanded = false;
+        isEditing = false;
+        editDraft = "";
+    }
+
     property string advancedRenderedContent: ""
     property bool isRenderingLatex: false
     readonly property int currentUiFontPointSize: root ? root.uiFontPointSize : Kirigami.Theme.defaultFont.pointSize

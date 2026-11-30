@@ -1063,7 +1063,11 @@ PlasmaExtras.Representation {
                 model: root.displayMessages
                 // Use reuseItems: true to avoid the "destruction/recreation" loop
                 // observed with complex delegates and structural model changes.
-                cacheBuffer: height * 2
+                // Keep enough delegates allocated that a fast fling does not
+                // recycle tall messages. With variable-height chat rows,
+                // recycling makes ListView re-estimate contentHeight and the
+                // viewport shifts (or goes blank) while the estimate catches up.
+                cacheBuffer: Math.max(height * 4, 8000)
                 reuseItems: true
 
                 // ---- Follow policy -------------------------------------------------
@@ -1119,16 +1123,23 @@ PlasmaExtras.Representation {
                     blocking: false
                     acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
                     onWheel: function(event) {
-                        var up = event.angleDelta.y > 0;
-                        Qt.callLater(function() {
-                            // Evaluate after Flickable applied the scroll.
-                            if (!messageList)
-                                return;
-                            if (up && !messageList.atYEnd)
-                                messageList.followOutput = false;
-                            else if (messageList.atYEnd)
-                                messageList.followOutput = true;
-                        });
+                        // Touchpads usually report pixelDelta; use it first and
+                        // fall back to angleDelta for classic wheels.
+                        var ad = event.angleDelta ? event.angleDelta.y : 0;
+                        var pd = (event.pixelDelta && event.pixelDelta.y !== 0)
+                               ? event.pixelDelta.y : 0;
+                        var dy = pd !== 0 ? pd : ad;
+                        if (dy > 0) {
+                            // Upward input: stop following immediately. Doing
+                            // this after the Flickable moves loses the race to
+                            // a delegate resize that re-runs positionViewAtEnd.
+                            messageList.followOutput = false;
+                        } else if (dy < 0) {
+                            Qt.callLater(function() {
+                                if (messageList && messageList.atYEnd)
+                                    messageList.followOutput = true;
+                            });
+                        }
                     }
                 }
 
