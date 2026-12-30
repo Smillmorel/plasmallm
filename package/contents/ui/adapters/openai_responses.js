@@ -5,6 +5,7 @@
 
 .import "../toolManager.js" as ToolManager
 .import "../utils.js" as Utils
+.import "../modelCapabilities.js" as ModelCapabilities
 
 // Responses API strategy for the OpenAI-compatible adapter.
 // Dispatched by openai.js when the active provider speaks /v1/responses
@@ -50,21 +51,25 @@ function setHeaders(xhr, apiKey, endpoint, opts) {
         }
     }
     // Session-affinity headers for gateways that use them for prompt-cache
-    // routing / observability (Fireworks, OpenRouter).
+    // routing / observability (Fireworks, OpenRouter, RouterPlus) or require
+    // them (Command Code Provider API).
     if (opts && opts.sessionId) {
         var pn = String(opts.providerName || "").toLowerCase();
         var ep = String(endpoint || "").toLowerCase();
         var aff = "";
         if (pn.indexOf("fireworks") !== -1 || ep.indexOf("fireworks.ai") !== -1)
             aff = "x-session-affinity";
-        else if (Utils.isOpenRouterProvider(opts.providerName, endpoint))
+        else if (Utils.isOpenRouterProvider(opts.providerName, endpoint) ||
+                 Utils.isRouterPlusProvider(opts.providerName, endpoint))
             aff = "x-session-id";
+        else if (Utils.isCommandCodeProvider(opts.providerName, endpoint))
+            aff = "CommandCode-Session-Id";
         if (aff)
             xhr.setRequestHeader(aff, opts.sessionId);
     }
-    // OpenRouter app attribution (single helper in utils.js; see there for
-    // the explicit-true opt-out rule).
-    Utils.applyOpenRouterAttribution(xhr, opts, endpoint);
+    // App attribution (single helper in utils.js; see there for the
+    // explicit-true opt-out rule).
+    Utils.applyAppAttribution(xhr, opts, endpoint);
     // Generic extra-headers path: callers (e.g. the OpenCode gateway) add
     // request headers via opts.extraHeaders = { "Name": value }.
     if (opts && opts.extraHeaders) {
@@ -112,12 +117,22 @@ function fetchModels(endpoint, apiKey, opts, callback) {
                 try {
                     var response = JSON.parse(xhr.responseText);
                     var models = [];
+                    var metaMap = {};
+                    var hasMeta = false;
                     if (response.data) {
                         for (var i = 0; i < response.data.length; i++) {
-                            models.push(response.data[i].id);
+                            var item = response.data[i];
+                            models.push(item.id);
+                            if (typeof ModelCapabilities !== "undefined") {
+                                var parsedMeta = ModelCapabilities.parseOpenRouterModelMeta(item);
+                                if (parsedMeta) {
+                                    metaMap[item.id] = parsedMeta;
+                                    hasMeta = true;
+                                }
+                            }
                         }
                     }
-                    callback(null, models, xhr.status);
+                    callback(null, models, xhr.status, hasMeta ? metaMap : null);
                 } catch (e) {
                     callback(i18n("Failed to parse models: %1", e.message), null, xhr.status);
                 }
@@ -720,15 +735,18 @@ function sendStreaming(opts) {
     if (translated.instructions && translated.instructions.length > 0) {
         body.instructions = translated.instructions;
     }
-    var reasoningOn = opts.reasoningEffort && opts.reasoningEffort !== "off";
-    if (reasoningOn) {
-        body.reasoning = { effort: opts.reasoningEffort, summary: "auto" };
+    var effort = String(opts.reasoningEffort || "").trim().toLowerCase();
+    if (!effort || effort === "off") effort = "default";
+    var reasoningActive = effort !== "default" && effort !== "none";
+    if (effort === "none") {
+        body.reasoning = { effort: "none" };
+    } else if (reasoningActive) {
+        body.reasoning = { effort: effort, summary: "auto" };
     }
-    if (typeof temperature === "number" && !opts.skipTemperature) {
-        // Reasoning models reject any temperature other than 1 (Anthropic via
-        // Poe is strict about this; OpenAI o-series silently ignores). Force
-        // temperature to 1 whenever reasoning is on.
-        body.temperature = reasoningOn ? 1 : temperature / 100.0;
+    if (typeof temperature === "number" && !isNaN(temperature)) {
+        // Reasoning models reject any temperature other than 1 when reasoning
+        // is active (GPT-5.1+ allows temperature when reasoning.effort="none").
+        body.temperature = reasoningActive ? 1 : temperature / 100.0;
     }
     if (maxTokens) {
         body.max_output_tokens = maxTokens;

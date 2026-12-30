@@ -15,7 +15,6 @@ import "api.js" as Api
 import "wallet.js" as Wallet
 import "walletCore.js" as WalletCore
 import "profiles.js" as Profiles
-import "utils.js" as Utils
 
 BaseConfigPage {
     id: configPage
@@ -76,6 +75,8 @@ BaseConfigPage {
     }
 
     property var modelCache: ({})
+    property var modelCapsCache: ({})
+    property int _capsRev: 0
     property var availableModels: []
     property bool fetchInProgress: false
     property string walletApiKey: ""
@@ -322,6 +323,62 @@ BaseConfigPage {
         refreshAvailableModels();
     }
 
+    function loadModelCapsCache() {
+        modelCapsCache = Api.parsePersistedCapabilities(cfg_modelCapabilities);
+        _capsRev++;
+    }
+
+    function persistSlotCapabilities(slot, slotMap) {
+        if (!slot || !slotMap || Object.keys(slotMap).length === 0) return;
+        var next = {};
+        for (var k in modelCapsCache) {
+            if (modelCapsCache.hasOwnProperty(k)) next[k] = modelCapsCache[k];
+        }
+        next[slot] = slotMap;
+        modelCapsCache = next;
+        try {
+            cfg_modelCapabilities = JSON.stringify(next);
+        } catch (e) {}
+        _capsRev++;
+    }
+
+    function refreshSelectedModelCapabilities() {
+        var myGen = _configGen;
+        var modelId = cfg_modelName || "";
+        var ep = apiEndpointField ? apiEndpointField.text : (cfg_apiEndpoint || "");
+        var slot = currentModelCacheSlot();
+
+        // Load models.dev into in-memory cache only (do not write cfg_modelCapabilities
+        // on Settings open, so the KCM Apply button stays clean and TTL refreshes work).
+        Api.ensureModelsDevLoaded(function(err, catalog) {
+            if (!err && catalog)
+                _capsRev++;
+        });
+
+        if (modelId.length > 0 && Api.isOllamaTarget(cfg_providerName, ep)) {
+            Api.probeOllamaModel(ep, modelId, function(err, rec) {
+                if (myGen !== _configGen || slot !== currentModelCacheSlot())
+                    return;
+                if (!err && rec) {
+                    var compact = Api.compactCapabilityRecord(rec);
+                    if (compact) {
+                        var prev = modelCapsCache[slot] || {};
+                        if (JSON.stringify(prev[modelId] || null) !== JSON.stringify(compact)) {
+                            var bucket = {};
+                            for (var pk in prev) {
+                                if (prev.hasOwnProperty(pk)) bucket[pk] = prev[pk];
+                            }
+                            bucket[modelId] = compact;
+                            persistSlotCapabilities(slot, bucket);
+                            return;
+                        }
+                    }
+                    _capsRev++;
+                }
+            });
+        }
+    }
+
     function ensureModelsLoaded(force, gen) {
         var myGen = (gen !== undefined && gen !== null) ? gen : _configGen;
         var slot = currentModelCacheSlot();
@@ -375,12 +432,13 @@ BaseConfigPage {
             geminiProjectId: cfg_geminiProjectId,
             geminiLocation: cfg_geminiLocation,
             providerName: cfg_providerName,
-            attribution: cfg_openrouterAttribution
+            modelCacheSlot: slot,
+            attribution: rootItem.effectiveActiveAttribution()
         };
         var endpointForFetch = endpointText;
 
         var fetchAction = function(effectiveKey) {
-            Api.fetchModels(effectiveApiType, endpointForFetch, effectiveKey, cfg_usesResponsesAPI, opts, function(error, models, status) {
+            Api.fetchModels(effectiveApiType, endpointForFetch, effectiveKey, cfg_usesResponsesAPI, opts, function(error, models, status, nativeMeta) {
                 fetchInProgress = false;
                 // Stale gen: a newer reconcile wanted models while we were in
                 // flight and bailed on fetchInProgress — re-arm for latest.
@@ -404,6 +462,20 @@ BaseConfigPage {
                     next[slot] = models;
                     modelCache = next;
                     cfg_availableModels = JSON.stringify(next);
+                    // Persist only native per-model metadata (Anthropic /v1/models,
+                    // OpenRouter /api/v1/models) so models.dev TTL refreshes stay fresh.
+                    if (nativeMeta && Object.keys(nativeMeta).length > 0) {
+                        var nativeSlotCaps = {};
+                        for (var ni = 0; ni < models.length; ni++) {
+                            var nid = models[ni];
+                            if (nativeMeta[nid]) {
+                                var nc = Api.compactCapabilityRecord(nativeMeta[nid]);
+                                if (nc) nativeSlotCaps[nid] = nc;
+                            }
+                        }
+                        if (Object.keys(nativeSlotCaps).length > 0)
+                            persistSlotCapabilities(slot, nativeSlotCaps);
+                    }
                     refreshAvailableModels();
                     // Auto-select first model only after intentional clear
                     // (provider/adapter switch), never when merely opening settings.
@@ -416,6 +488,7 @@ BaseConfigPage {
                         rootItem.triggerCapture();
                     }
                     syncModelComboIndex();
+                    refreshSelectedModelCapabilities();
                 }
             });
         };
@@ -429,14 +502,38 @@ BaseConfigPage {
     }
 
     onCfg_availableModelsChanged: loadModelCache()
+    onCfg_modelCapabilitiesChanged: loadModelCapsCache()
 
     Component.onCompleted: {
         profilesList = Profiles.ensureDefault(configPage, i18n("Default"));
+        advancedExpanded = (cfg_providerName === "Custom");
         loadModelCache();
+        loadModelCapsCache();
         // Initial reconcile: load key then models then capture.
         _configGen++;
         reconcileConfig({}, _configGen);
+        refreshSelectedModelCapabilities();
     }
+
+    property bool advancedExpanded: false
+    property string _committedApiEndpoint: ""
+    readonly property bool hasAdvancedSettings: caps.chatMode !== "decisions" || cfg_apiType === "openai"
+    readonly property var resolvedModelCaps: {
+        var rev = _capsRev; // reactive dependency
+        return Api.resolveModelCapabilities({
+            apiType: effectiveApiType,
+            model: cfg_modelName,
+            slot: currentModelCacheSlot(),
+            providerName: cfg_providerName,
+            endpoint: cfg_apiEndpoint,
+            geminiAuthMethod: cfg_geminiAuthMethod,
+            persistedMap: modelCapsCache
+        });
+    }
+    readonly property var resolvedEffortChoices: Api.availableEffortsFor(resolvedModelCaps)
+    readonly property bool activeModelUsesBudgetOnly: resolvedModelCaps.reasoning.usesBudget === true
+        && !(resolvedModelCaps.reasoning.efforts && resolvedModelCaps.reasoning.efforts.length > 0)
+    onResolvedEffortChoicesChanged: Qt.callLater(syncReasoningEffortIndex)
 
     // OpenAI-compatible presets only (Anthropic/Gemini each have a single fixed
     // endpoint, so they don't need a preset dropdown). The "Custom" sentinel at
@@ -472,13 +569,6 @@ BaseConfigPage {
         return host === "api.exa.ai" || host === "exa.ai" || (host.length > 7 && host.slice(-7) === ".exa.ai");
     }
 
-    // Provider/endpoint pointed at OpenRouter for an adapter that actually
-    // sends attribution (openai chat/responses, decisions postJson). The
-    // gemini/anthropic/exa adapters never attribute, so the checkbox stays
-    // hidden there even if an endpoint matches.
-    readonly property bool isOpenRouterSelected: (cfg_apiType === "openai" || cfg_apiType === "decisions") &&
-        Utils.isOpenRouterProvider(cfg_providerName, cfg_apiEndpoint)
-
     // Out-of-band cfg changes (KCM reload, other pages): coalesce into one reconcile.
     // Intentional multi-field paths use begin/endConfigTxn and skip these.
     onCfg_apiTypeChanged: { if (!inConfigTxn && _initialized) scheduleFallbackReconcile(); }
@@ -486,6 +576,27 @@ BaseConfigPage {
     onCfg_geminiAuthMethodChanged: { if (!inConfigTxn && _initialized) scheduleFallbackReconcile(); }
     onCfg_geminiVertexAuthTypeChanged: { if (!inConfigTxn && _initialized) scheduleFallbackReconcile(); }
     onCfg_providerNameChanged: { if (!inConfigTxn && _initialized) scheduleFallbackReconcile(); }
+    onCfg_sendTemperatureChanged: {
+        if (sendTemperatureCheckBox && sendTemperatureCheckBox.checked !== cfg_sendTemperature)
+            sendTemperatureCheckBox.checked = cfg_sendTemperature;
+    }
+    onCfg_temperatureChanged: {
+        if (temperatureSlider && Math.round(temperatureSlider.value) !== cfg_temperature)
+            temperatureSlider.value = cfg_temperature;
+    }
+    onCfg_reasoningEffortChanged: syncReasoningEffortIndex()
+    onCfg_modelNameChanged: {
+        if (_initialized && !inConfigTxn && !_switchingProfile)
+            refreshSelectedModelCapabilities();
+    }
+    onCfg_appAttributionChanged: {
+        if (appAttributionCheckBox && appAttributionCheckBox.checked !== cfg_appAttribution)
+            appAttributionCheckBox.checked = cfg_appAttribution;
+        if (!inConfigTxn && !_switchingProfile && _initialized) {
+            rootItem._appAttributionTouched = true;
+            rootItem.triggerCapture();
+        }
+    }
 
     // Single post-txn pipeline: UI sync → wallet → models → capture.
     function reconcileConfig(opts, gen) {
@@ -549,6 +660,13 @@ BaseConfigPage {
         endpointPreset.currentIndex = 0;
     }
 
+    function syncReasoningEffortIndex() {
+        if (!reasoningEffortCombo) return;
+        var efforts = resolvedEffortChoices || ["default"];
+        var norm = Api.normalizeEffortValue(cfg_reasoningEffort);
+        reasoningEffortCombo.currentIndex = Math.max(0, efforts.indexOf(norm));
+    }
+
     // Push cfg_* model-parameter values back into controls whose QML bindings
     // may have been broken by prior user interaction. A throw here must never
     // abort reconcileConfig (key load happens after this) or leak an open
@@ -563,18 +681,17 @@ BaseConfigPage {
                     }
                 }
             }
+            if (sendTemperatureCheckBox) sendTemperatureCheckBox.checked = cfg_sendTemperature;
             if (temperatureSlider) temperatureSlider.value = cfg_temperature;
             if (maxTokensSpinBox) maxTokensSpinBox.value = cfg_maxTokens;
             if (thinkingBudgetSpinBox) thinkingBudgetSpinBox.value = cfg_thinkingBudget;
-            if (reasoningEffortCombo) {
-                var efforts = reasoningEffortCombo.efforts || ["off", "low", "medium", "high"];
-                reasoningEffortCombo.currentIndex = Math.max(0, efforts.indexOf(cfg_reasoningEffort));
-            }
+            syncReasoningEffortIndex();
             if (usesResponsesAPICheckBox) usesResponsesAPICheckBox.checked = cfg_usesResponsesAPI;
-            if (openrouterAttributionCheckBox) openrouterAttributionCheckBox.checked = cfg_openrouterAttribution;
+            if (appAttributionCheckBox) appAttributionCheckBox.checked = rootItem.effectiveActiveAttribution();
             if (reasoningModelOptionsCheckBox) reasoningModelOptionsCheckBox.checked = cfg_reasoningModelOptions;
             if (showThoughtsCheckBox) showThoughtsCheckBox.checked = cfg_showThoughts;
             if (apiEndpointField) apiEndpointField.text = cfg_apiEndpoint;
+            _committedApiEndpoint = cfg_apiEndpoint || "";
             syncEndpointPresetIndex();
             syncModelComboIndex();
         } catch (e) {
@@ -598,6 +715,10 @@ BaseConfigPage {
             if (pick && (!pick.url || pick.url.length === 0) && cfg_openaiLastEndpoint && cfg_openaiLastEndpoint.length > 0) {
                 cfg_apiEndpoint = cfg_openaiLastEndpoint;
                 cfg_providerName = pick.name;
+                rootItem._sendTemperatureTouched = true;
+                cfg_sendTemperature = (pick.name === "Custom");
+                if (cfg_providerName === "Custom")
+                    advancedExpanded = true;
                 cfg_modelName = "";
                 _allowModelAutoSelect = true;
                 if (apiEndpointField) apiEndpointField.text = cfg_apiEndpoint;
@@ -622,6 +743,10 @@ BaseConfigPage {
         }
         if (baseApiType === "gemini")
             cfg_providerName = "Google Gemini";
+        rootItem._sendTemperatureTouched = true;
+        cfg_sendTemperature = (cfg_providerName === "Custom");
+        if (cfg_providerName === "Custom")
+            advancedExpanded = true;
         if (apiType === "exa") {
             cfg_modelName = "exa";
             _allowModelAutoSelect = false;
@@ -691,9 +816,13 @@ BaseConfigPage {
                 cfg_apiEndpoint = p.url;
             cfg_providerName = p.name;
             cfg_usesResponsesAPI = !!p.usesResponsesAPI;
-            if (providerChanged && cfg_apiType !== "exa") {
-                cfg_modelName = "";
-                _allowModelAutoSelect = true;
+            if (providerChanged) {
+                rootItem._sendTemperatureTouched = true;
+                cfg_sendTemperature = false;
+                if (cfg_apiType !== "exa") {
+                    cfg_modelName = "";
+                    _allowModelAutoSelect = true;
+                }
             }
             if (apiEndpointField)
                 apiEndpointField.text = (p.url && p.url.length > 0) ? p.url : cfg_apiEndpoint;
@@ -703,25 +832,39 @@ BaseConfigPage {
             }
         } else {
             cfg_providerName = "Custom";
-            if (providerChanged && cfg_apiType !== "exa") {
-                cfg_modelName = "";
-                _allowModelAutoSelect = true;
+            if (providerChanged) {
+                rootItem._sendTemperatureTouched = true;
+                cfg_sendTemperature = true;
+                advancedExpanded = true;
+                if (cfg_apiType !== "exa") {
+                    cfg_modelName = "";
+                    _allowModelAutoSelect = true;
+                }
             }
         }
         endConfigTxn({ prevKeySlot: prevSlot });
     }
 
     function applyEndpointEdit(text) {
+        var normText = String(text || "").trim().replace(/\/+$/, "");
+        var normPrev = String(_committedApiEndpoint || "").trim().replace(/\/+$/, "");
+        var endpointChanged = (normText !== normPrev);
         var prevSlot = currentSlot();
         beginConfigTxn();
         cfg_apiEndpoint = text;
+        _committedApiEndpoint = text || "";
         if (caps.providerPresets) {
             var matched = false;
             for (var i = 1; i < presetEndpoints.length; i++) {
-                if (text === presetEndpoints[i].url) {
+                var normPreset = String(presetEndpoints[i].url || "").trim().replace(/\/+$/, "");
+                if (normPreset.length > 0 && normText === normPreset) {
                     if (endpointPreset) endpointPreset.currentIndex = i;
                     cfg_providerName = presetEndpoints[i].name;
                     cfg_usesResponsesAPI = !!presetEndpoints[i].usesResponsesAPI;
+                    if (endpointChanged) {
+                        rootItem._sendTemperatureTouched = true;
+                        cfg_sendTemperature = false;
+                    }
                     matched = true;
                     break;
                 }
@@ -729,7 +872,20 @@ BaseConfigPage {
             if (!matched) {
                 if (endpointPreset) endpointPreset.currentIndex = 0;
                 cfg_providerName = "Custom";
+                if (endpointChanged) {
+                    rootItem._sendTemperatureTouched = true;
+                    cfg_sendTemperature = true;
+                    advancedExpanded = true;
+                }
             }
+        } else if (cfg_apiType === "gemini" && endpointChanged) {
+            var isKnownGemini = normText.length === 0
+                || normText === "https://generativelanguage.googleapis.com"
+                || normText === "https://aiplatform.googleapis.com";
+            rootItem._sendTemperatureTouched = true;
+            cfg_sendTemperature = !isKnownGemini;
+            if (!isKnownGemini)
+                advancedExpanded = true;
         }
         if (cfg_apiType === "gemini")
             cfg_providerName = "Google Gemini";
@@ -778,7 +934,9 @@ BaseConfigPage {
     function createNewProfile() {
         var name = i18n("New Profile");
         var p = Profiles.createProfile(name, configPage);
+        p.appAttribution = rootItem.effectiveActiveAttribution();
         var list = Profiles.loadProfilesRaw(cfg_profiles);
+        seedPreMigrationAttribution(list);
         list.push(p);
         cfg_profiles = JSON.stringify(list);
         profilesList = list;
@@ -787,6 +945,7 @@ BaseConfigPage {
 
     function duplicateActiveProfile() {
         var profiles = Profiles.loadProfilesRaw(cfg_profiles);
+        seedPreMigrationAttribution(profiles);
         var active = Profiles.getActive(profiles, cfg_activeProfileId);
         if (!active) return;
 
@@ -823,9 +982,11 @@ BaseConfigPage {
 
         beginConfigTxn();
         _switchingProfile = true;
+        rootItem._sendTemperatureTouched = false;
         cfg_activeProfileId = id;
         Profiles.applyToKCM(p, configPage);
         syncModelParamControls();
+        advancedExpanded = (cfg_providerName === "Custom");
         availableModels = [];
         _switchingProfile = false;
         endConfigTxn({ prevKeySlot: prevSlot, copyKey: copyKey });
@@ -1187,6 +1348,7 @@ BaseConfigPage {
             onModelSelected: function(selected) {
                 cfg_modelName = selected;
                 rootItem.triggerCapture();
+                refreshSelectedModelCapabilities();
             }
             onFetchRequested: ensureModelsLoaded(true)
         }
@@ -1252,66 +1414,16 @@ BaseConfigPage {
             Layout.fillWidth: true
         }
 
-        ColumnLayout {
-            Kirigami.FormData.label: i18n("Temperature: %1%", Math.round(temperatureSlider.value))
-            Layout.fillWidth: true
-            spacing: Kirigami.Units.smallSpacing
-            visible: caps.chatMode !== "decisions"
-
-            QQC2.Slider {
-                id: temperatureSlider
-                Layout.fillWidth: true
-                from: 0
-                to: 100
-                stepSize: 1
-                value: cfg_temperature
-                onValueChanged: {
-                    if (!_initialized) return;
-                    cfg_temperature = value;
-                    rootItem.triggerCapture();
-                }
-            }
-
-            RowLayout {
-                Layout.fillWidth: true
-                QQC2.Label {
-                    text: i18n("Precise")
-                    font: Kirigami.Theme.smallFont
-                }
-                Item { Layout.fillWidth: true }
-                QQC2.Label {
-                    text: i18n("Creative")
-                    font: Kirigami.Theme.smallFont
-                }
-            }
-        }
-
-        QQC2.SpinBox {
-            id: maxTokensSpinBox
-            Kirigami.FormData.label: i18n("Max Tokens:")
-            visible: caps.chatMode !== "decisions"
-            from: 64
-            to: 32768
-            stepSize: 64
-            editable: true
-            value: cfg_maxTokens
-            onValueModified: {
-                if (!_initialized) return;
-                cfg_maxTokens = value;
-                rootItem.triggerCapture();
-            }
-        }
-
         QQC2.ComboBox {
             id: reasoningEffortCombo
             Kirigami.FormData.label: i18n("Thinking:")
             Layout.fillWidth: true
-            visible: caps.reasoningEffort === true
-            readonly property var efforts: ["off", "low", "medium", "high"]
-            model: [i18n("Off"), i18n("Low"), i18n("Medium"), i18n("High")]
-            currentIndex: Math.max(0, efforts.indexOf(cfg_reasoningEffort))
+            visible: caps.reasoningEffort === true && resolvedEffortChoices.length > 0
+            readonly property var efforts: resolvedEffortChoices
+            model: efforts.map(function(e) { return Api.effortLabel(e, i18n); })
+            currentIndex: Math.max(0, efforts.indexOf(Api.normalizeEffortValue(cfg_reasoningEffort)))
             onActivated: function(index) {
-                if (!_initialized) return;
+                if (!_initialized || index < 0 || index >= efforts.length) return;
                 cfg_reasoningEffort = efforts[index];
                 rootItem.triggerCapture();
             }
@@ -1322,8 +1434,8 @@ BaseConfigPage {
             text: i18n("Send reasoning via model_options")
             // Only the chat-completions strategy reads this option; the
             // Responses adapter uses its own reasoning object.
-            visible: effectiveApiType === "openai" && !cfg_usesResponsesAPI
-            enabled: cfg_reasoningEffort !== "off"
+            visible: effectiveApiType === "openai" && !cfg_usesResponsesAPI && resolvedEffortChoices.length > 0
+            enabled: Api.isActiveEffort(cfg_reasoningEffort)
             checked: cfg_reasoningModelOptions
             onCheckedChanged: {
                 if (!_initialized) return;
@@ -1331,7 +1443,7 @@ BaseConfigPage {
                 rootItem.triggerCapture();
             }
 
-            QQC2.ToolTip.text: i18n("Some gateways (for example Hermes Agent) read reasoning from model_options instead of the top-level reasoning_effort field. Enable only for endpoints that expect it; other APIs may reject the unknown field.")
+            QQC2.ToolTip.text: i18n("Send reasoning_effort inside model_options instead of at the top level. Only enable for gateways that require it.")
             QQC2.ToolTip.delay: 500
             QQC2.ToolTip.visible: hovered
         }
@@ -1339,7 +1451,7 @@ BaseConfigPage {
         QQC2.SpinBox {
             id: thinkingBudgetSpinBox
             Kirigami.FormData.label: i18n("Thinking budget:")
-            visible: caps.thinkingBudget === true
+            visible: caps.thinkingBudget === true && activeModelUsesBudgetOnly
             from: 0
             to: 32768
             stepSize: 256
@@ -1350,9 +1462,9 @@ BaseConfigPage {
                 cfg_thinkingBudget = value;
                 rootItem.triggerCapture();
             }
-            // Anthropic gates thinking on reasoningEffort != "off"; Gemini uses
-            // the budget directly so the spinbox is always enabled there.
-            enabled: !caps.reasoningEffort || cfg_reasoningEffort !== "off"
+            // When effort selector is also shown (e.g. legacy Anthropic), gate
+            // budget on active effort; budget-only models (Gemini 2.5) stay enabled.
+            enabled: !reasoningEffortCombo.visible || Api.isActiveEffort(cfg_reasoningEffort)
         }
 
         QQC2.Label {
@@ -1371,7 +1483,7 @@ BaseConfigPage {
         QQC2.CheckBox {
             id: showThoughtsCheckBox
             text: i18n("Show thoughts in chat (collapsible)")
-            visible: caps.reasoningEffort === true || caps.thinkingBudget === true
+            visible: reasoningEffortCombo.visible || thinkingBudgetSpinBox.visible
             checked: cfg_showThoughts
             onCheckedChanged: {
                 if (!_initialized) return;
@@ -1385,32 +1497,17 @@ BaseConfigPage {
         }
 
         QQC2.CheckBox {
-            id: usesResponsesAPICheckBox
-            text: i18n("Use Responses API")
-            visible: cfg_apiType === "openai"
-            checked: cfg_usesResponsesAPI
-            onCheckedChanged: {
+            id: appAttributionCheckBox
+            text: i18n("Attribute requests to PlasmaLLM")
+            checked: rootItem.effectiveActiveAttribution()
+            onToggled: {
                 if (!_initialized) return;
-                cfg_usesResponsesAPI = checked;
-                rootItem.triggerCapture();
+                rootItem._appAttributionTouched = true;
+                cfg_appAttribution = checked;
+                rootItem.captureNow();
             }
 
-            QQC2.ToolTip.text: i18n("Required to surface reasoning content on OpenAI / Poe / OpenRouter / Azure (POSTs to /v1/responses instead of /v1/chat/completions). Auto-set when picking a preset.")
-            QQC2.ToolTip.delay: 500
-            QQC2.ToolTip.visible: hovered
-        }
-
-        QQC2.CheckBox {
-            id: openrouterAttributionCheckBox
-            text: i18n("Enable OpenRouter attribution")
-            visible: isOpenRouterSelected
-            checked: cfg_openrouterAttribution
-            onCheckedChanged: {
-                if (!_initialized) return;
-                cfg_openrouterAttribution = checked;
-            }
-
-            QQC2.ToolTip.text: i18n("OpenRouter usage is credited to PlasmaLLM in its public app rankings while requests include only the app name and URL. Uncheck to stop sending these headers.")
+            QQC2.ToolTip.text: i18n("Sends only the PlasmaLLM app name and URL to supported providers. No conversation data is shared.")
             QQC2.ToolTip.delay: 500
             QQC2.ToolTip.visible: hovered
         }
@@ -1419,11 +1516,115 @@ BaseConfigPage {
             Layout.fillWidth: true
             Layout.preferredWidth: 1
             Layout.maximumWidth: Kirigami.Units.gridUnit * 24
-            text: i18n("OpenRouter attribution lets OpenRouter see that you used PlasmaLLM to access their API. Nothing about your conversations is shared.")
-            visible: isOpenRouterSelected
+            text: i18n("Sends only the app name and URL to supported providers. Nothing about your conversations is shared.")
             wrapMode: Text.WordWrap
             opacity: 0.7
             font: Kirigami.Theme.smallFont
+        }
+
+        RowLayout {
+            id: advancedSectionHeader
+            Kirigami.FormData.isSection: true
+            Layout.fillWidth: true
+            visible: hasAdvancedSettings
+            spacing: Kirigami.Units.smallSpacing
+
+            QQC2.ToolButton {
+                id: advancedSectionToggle
+                text: i18n("Advanced")
+                icon.name: advancedExpanded ? "arrow-down" : "arrow-right"
+                onClicked: advancedExpanded = !advancedExpanded
+            }
+
+            Kirigami.Separator {
+                Layout.fillWidth: true
+            }
+        }
+
+        ColumnLayout {
+            Kirigami.FormData.label: cfg_sendTemperature
+                ? i18n("Temperature: %1%", Math.round(temperatureSlider.value))
+                : i18n("Temperature:")
+            Layout.fillWidth: true
+            spacing: Kirigami.Units.smallSpacing
+            visible: advancedExpanded && caps.chatMode !== "decisions" && effectiveApiType !== "anthropic"
+
+            QQC2.CheckBox {
+                id: sendTemperatureCheckBox
+                text: i18n("Override temperature")
+                checked: cfg_sendTemperature
+                onToggled: {
+                    if (!_initialized) return;
+                    rootItem._sendTemperatureTouched = true;
+                    cfg_sendTemperature = checked;
+                    rootItem.triggerCapture();
+                }
+
+                QQC2.ToolTip.text: i18n("When unchecked, temperature is omitted so the provider uses its model default. Many modern reasoning models reject explicit temperature values.")
+                QQC2.ToolTip.delay: 500
+                QQC2.ToolTip.visible: hovered
+            }
+
+            QQC2.Slider {
+                id: temperatureSlider
+                Layout.fillWidth: true
+                enabled: cfg_sendTemperature
+                from: 0
+                to: 100
+                stepSize: 1
+                value: cfg_temperature
+                onValueChanged: {
+                    if (!_initialized || Math.round(value) === cfg_temperature) return;
+                    cfg_temperature = Math.round(value);
+                    rootItem.triggerCapture();
+                }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                enabled: cfg_sendTemperature
+                QQC2.Label {
+                    text: i18n("Precise")
+                    font: Kirigami.Theme.smallFont
+                }
+                Item { Layout.fillWidth: true }
+                QQC2.Label {
+                    text: i18n("Creative")
+                    font: Kirigami.Theme.smallFont
+                }
+            }
+        }
+
+        QQC2.SpinBox {
+            id: maxTokensSpinBox
+            Kirigami.FormData.label: i18n("Max Tokens:")
+            visible: advancedExpanded && caps.chatMode !== "decisions"
+            from: 64
+            to: 32768
+            stepSize: 64
+            editable: true
+            value: cfg_maxTokens
+            onValueModified: {
+                if (!_initialized) return;
+                cfg_maxTokens = value;
+                rootItem.triggerCapture();
+            }
+        }
+
+        QQC2.CheckBox {
+            id: usesResponsesAPICheckBox
+            text: i18n("Use Responses API")
+            visible: advancedExpanded && cfg_apiType === "openai"
+            checked: cfg_usesResponsesAPI
+            onCheckedChanged: {
+                if (!_initialized) return;
+                cfg_usesResponsesAPI = checked;
+                rootItem.triggerCapture();
+            }
+
+            QQC2.ToolTip.text: i18n("Use /v1/responses instead of /v1/chat/completions. Auto-set for presets that use it.")
+            QQC2.ToolTip.delay: 500
+            QQC2.ToolTip.visible: hovered
         }
 
         Kirigami.Separator {

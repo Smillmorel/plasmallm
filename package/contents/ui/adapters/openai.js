@@ -30,7 +30,7 @@ var capabilities = {
     reasoningEffort: true,
     thinkingBudget: false,
     fetchModels: true,
-    reasoningHelp: "Reasoning effort (low / medium / high) gates extended thinking. To see thoughts on OpenAI / Poe / OpenRouter / Azure, enable Use Responses API; chat-completions providers (DeepSeek, Qwen) surface reasoning via reasoning_content. Gateways that decode model_options (Hermes Agent) need \"Send reasoning via model_options\"."
+    reasoningHelp: "Controls extended thinking when supported by the model. Enable Use Responses API for providers that expose reasoning through /v1/responses."
 };
 
 // Provider presets shown in the settings UI. usesResponsesAPI:true marks
@@ -51,6 +51,7 @@ var presets = [
     { name: "OpenRouter",                    url: "https://openrouter.ai/api/v1",    usesResponsesAPI: true },
     { name: "Azure OpenAI",                  url: "",                                usesResponsesAPI: true },
     // Cloud — Chat Completions only
+    { name: "Command Code",                  url: "https://api.commandcode.ai/provider/v1" },
     { name: "Anthropic (OpenAI-compat)",     url: "https://api.anthropic.com/v1" },
     { name: "Google Gemini",                 url: "https://generativelanguage.googleapis.com/v1beta/openai" },
     { name: "Groq",                          url: "https://api.groq.com/openai/v1" },
@@ -62,13 +63,19 @@ var presets = [
     { name: "Fireworks AI",                  url: "https://api.fireworks.ai/inference/v1" },
     { name: "Cerebras",                      url: "https://api.cerebras.ai/v1" },
     { name: "DeepInfra",                     url: "https://api.deepinfra.com/v1/openai" },
+    { name: "Cheaper Inference",             url: "https://api.cheaperinference.com/v1" },
     { name: "Cohere",                        url: "https://api.cohere.ai/compatibility/v1" },
     { name: "SambaNova",                     url: "https://api.sambanova.ai/v1" },
     { name: "Novita AI",                     url: "https://api.novita.ai/v3/openai" },
     { name: "Exa",                           url: "https://api.exa.ai" },
+    { name: "Hopscotch",                     url: "https://api.hopscotchlabs.ai/v1" },
+    { name: "TrustedRouter",                 url: "https://api.trustedrouter.com/v1" },
+    { name: "MartLLM",                       url: "https://api.martllm.com/v1" },
+    { name: "RouterPlus",                    url: "https://api.routerplus.com/v1" },
     // Russian providers
     { name: "RouterAI (RU)",                 url: "https://routerai.ru/api/v1" },
-    { name: "AITunnel (RU)",                 url: "https://api.aitunnel.ru/v1" }
+    { name: "AITunnel (RU)",                 url: "https://api.aitunnel.ru/v1" },
+    { name: "airub (RU)",                    url: "https://api.airub.ru/v1" }
 ];
 
 function fetchModels(endpoint, apiKey, usesResponsesAPI, opts, callback) {

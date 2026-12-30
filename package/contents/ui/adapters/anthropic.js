@@ -4,6 +4,8 @@
 */
 
 .import "../toolManager.js" as ToolManager
+.import "../utils.js" as Utils
+.import "../modelCapabilities.js" as ModelCapabilities
 
 // Native Anthropic Messages API adapter (POST /v1/messages, GET /v1/models).
 // Translates the host's OpenAI-shaped neutral form to/from Anthropic wire
@@ -19,10 +21,12 @@
 
 var id = "anthropic";
 var displayName = "Anthropic";
-var ANTHROPIC_VERSION = "2023-06-01";
+var ANTHROPIC_VERSION = "2026-10-21";
 
 var presets = [
-    { name: "Anthropic", url: "https://api.anthropic.com" }
+    { name: "Anthropic",    url: "https://api.anthropic.com" },
+    { name: "Command Code", url: "https://api.commandcode.ai/provider/v1" },
+    { name: "RouterPlus",   url: "https://api.routerplus.com" }
 ];
 
 // Anthropic has a single endpoint, so the provider preset dropdown is hidden;
@@ -35,22 +39,32 @@ var capabilities = {
     reasoningEffort: true,
     thinkingBudget: true,
     fetchModels: true,
-    reasoningHelp: "Anthropic enables extended thinking when effort is not Off, using the token budget below. Temperature is forced to max while thinking."
+    reasoningHelp: "Anthropic uses adaptive thinking with effort levels on current Claude models, and a token budget on legacy models."
 };
 
-function setHeaders(xhr, apiKey, opts) {
+function setHeaders(xhr, apiKey, endpoint, opts) {
     xhr.setRequestHeader("Content-Type", "application/json");
     xhr.setRequestHeader("anthropic-version", ANTHROPIC_VERSION);
     // Required when the API is called from a browser-like UA. QML XHR uses
     // Qt's network stack, but Anthropic's edge inspects the header server-side.
     xhr.setRequestHeader("anthropic-dangerous-direct-browser-access", "true");
+    var isCommandCode = Utils.isCommandCodeProvider(opts && opts.providerName, endpoint);
     if (apiKey && apiKey.length > 0) {
         xhr.setRequestHeader("x-api-key", apiKey);
-        // OpenCode Zen/Go document Bearer auth on every endpoint; native
-        // Anthropic only wants x-api-key. Send both when used as a gateway.
-        if (opts && opts.opencodeAuth)
+        // OpenCode Zen/Go and Command Code document Bearer auth on every
+        // endpoint; native Anthropic only wants x-api-key.
+        if ((opts && opts.opencodeAuth) || isCommandCode)
             xhr.setRequestHeader("Authorization", "Bearer " + apiKey);
     }
+    if (opts && opts.sessionId) {
+        if (isCommandCode)
+            xhr.setRequestHeader("CommandCode-Session-Id", opts.sessionId);
+        else if (Utils.isRouterPlusProvider(opts.providerName, endpoint))
+            xhr.setRequestHeader("x-session-id", opts.sessionId);
+    }
+    // App attribution (single helper in utils.js; see there for the
+    // explicit-true opt-out rule).
+    Utils.applyAppAttribution(xhr, opts, endpoint);
     // Generic extra-headers path: callers (e.g. the OpenCode gateway) add
     // request headers via opts.extraHeaders = { "Name": value }.
     if (opts && opts.extraHeaders) {
@@ -67,11 +81,12 @@ function fetchModels(endpoint, apiKey, opts, callback) {
         opts = null;
     }
     var xhr = new XMLHttpRequest();
-    var url = endpoint.replace(/\/+$/, "") + "/v1/models";
+    var base = endpoint.replace(/\/+$/, "");
+    var url = /\/v1$/.test(base) ? (base + "/models") : (base + "/v1/models");
 
     xhr.open("GET", url);
     xhr.timeout = 30000;
-    setHeaders(xhr, apiKey, opts);
+    setHeaders(xhr, apiKey, endpoint, opts);
 
     xhr.ontimeout = function() {
         callback(i18n("Request timed out after 30 seconds"), null);
@@ -83,12 +98,22 @@ function fetchModels(endpoint, apiKey, opts, callback) {
                 try {
                     var response = JSON.parse(xhr.responseText);
                     var models = [];
+                    var metaMap = {};
+                    var hasMeta = false;
                     if (response.data) {
                         for (var i = 0; i < response.data.length; i++) {
-                            models.push(response.data[i].id);
+                            var item = response.data[i];
+                            models.push(item.id);
+                            if (typeof ModelCapabilities !== "undefined") {
+                                var parsedMeta = ModelCapabilities.parseAnthropicModelMeta(item);
+                                if (parsedMeta) {
+                                    metaMap[item.id] = parsedMeta;
+                                    hasMeta = true;
+                                }
+                            }
                         }
                     }
-                    callback(null, models, xhr.status);
+                    callback(null, models, xhr.status, hasMeta ? metaMap : null);
                 } catch (e) {
                     callback(i18n("Failed to parse models: %1", e.message), null, xhr.status);
                 }
@@ -316,7 +341,6 @@ function sendStreaming(opts) {
     var endpoint = opts.endpoint;
     var apiKey = opts.apiKey;
     var model = opts.model;
-    var temperature = opts.temperature;
     var maxTokens = opts.maxTokens;
     var tools = opts.tools;
     var onChunk = opts.onChunk;
@@ -333,7 +357,7 @@ function sendStreaming(opts) {
 
     xhr.open("POST", url);
     xhr.timeout = 120000;
-    setHeaders(xhr, apiKey, opts);
+    setHeaders(xhr, apiKey, endpoint, opts);
 
     var pollTimer = null;
     var lastParseIndex = 0;
@@ -514,22 +538,41 @@ function sendStreaming(opts) {
         messages: translated.messages,
         stream: true
     };
-    // Omitted when the caller strips it (providers that reject temperature on
-    // some models — see adapters/requestFallback.js).
-    if (typeof temperature === "number") {
-        body.temperature = temperature / 100.0;
+    var effort = String(opts.reasoningEffort || "").trim().toLowerCase();
+    if (!effort || effort === "off") effort = "default";
+
+    var hasAuthoritativeCaps = !!(opts.modelCapabilities
+        && !opts.modelCapabilities.isFallback
+        && opts.modelCapabilities.reasoning);
+    var modelCaps = hasAuthoritativeCaps ? opts.modelCapabilities.reasoning : null;
+    var modelLower = String(model || "").toLowerCase();
+    var isClaudeModel = modelLower.indexOf("claude") !== -1;
+    // Legacy budget-only Claude models (e.g. Haiku 4.5, Sonnet 4.5, Claude 3.7)
+    // do not accept adaptive thinking / output_config.effort and use budget_tokens.
+    var usesLegacyBudgetOnly = false;
+    if (modelCaps) {
+        usesLegacyBudgetOnly = modelCaps.usesBudget === true
+            && (!Array.isArray(modelCaps.efforts) || modelCaps.efforts.length === 0);
+    } else if (/claude-(3-7|sonnet-4-0|opus-4-0|opus-4-1|sonnet-4-5|haiku-4-5)/.test(modelLower)) {
+        usesLegacyBudgetOnly = true;
     }
-    // Extended thinking. Requires temperature=1 and max_tokens > budget_tokens,
-    // so override both. The user's configured maxTokens still bounds the
-    // visible reply (we add the budget on top).
-    if (opts.reasoningEffort && opts.reasoningEffort !== "off"
-            && opts.thinkingBudget && opts.thinkingBudget > 0) {
-        body.thinking = { type: "enabled", budget_tokens: opts.thinkingBudget };
-        if (!opts.skipTemperature) body.temperature = 1;
-        body.max_tokens = maxTokens + opts.thinkingBudget;
-    } else if (opts.opencodeAuth) {
-        // Claude defaults to no thinking when the field is omitted. Qwen and
-        // MiniMax on OpenCode default to thinking-on, so Off must be explicit.
+
+    if (effort === "none") {
+        body.thinking = { type: "disabled" };
+    } else if (effort !== "default") {
+        if (usesLegacyBudgetOnly) {
+            var budget = (opts.thinkingBudget && opts.thinkingBudget > 0) ? opts.thinkingBudget : 4096;
+            body.thinking = { type: "enabled", budget_tokens: budget };
+            body.max_tokens = maxTokens + budget;
+        } else {
+            body.thinking = { type: "adaptive" };
+            if (effort !== "adaptive" && effort !== "auto") {
+                body.output_config = { effort: effort };
+            }
+        }
+    } else if (opts.opencodeAuth && !isClaudeModel) {
+        // Non-Claude models routed through Anthropic protocol on OpenCode
+        // (e.g. Qwen, MiniMax) default to thinking-on; disable on default.
         body.thinking = { type: "disabled" };
     }
     if (translated.system && translated.system.length > 0) {

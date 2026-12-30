@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PlasmaLLM\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-16 19:43-0400\n"
+"POT-Creation-Date: 2026-12-29 19:14-0500\n"
 "PO-Revision-Date: 2026-04-07 21:00-0400\n"
 "Last-Translator: Claude (machine translation)\n"
 "Language-Team: Norwegian Bokmål\n"
@@ -16,6 +16,15 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid ""
+"Decisions models cannot generate chat text. Use it as your active profile "
+"for single-shot evaluations, or select it as the Command Validator profile "
+"in Tools settings."
+msgstr ""
+"Decisions-modeller kan ikke generere chattekst. Bruk den som aktiv profil "
+"for enkeltvurderinger, eller velg den som profil for kommandovalidatoren i "
+"verktøyinnstillingene."
 
 msgid "Request timed out after 30 seconds"
 msgstr "Forespørsel tidsavbrutt etter 30 sekunder"
@@ -75,80 +84,8 @@ msgstr ""
 "med tilpassede kommandoer. Velg en nyere modell (f.eks. Gemini 3+) eller "
 "deaktiver innebygde funksjoner i innstillinger."
 
-msgid ""
-"Decisions models cannot generate chat text. Use it as your active profile "
-"for single-shot evaluations, or select it as the Command Validator profile "
-"in Tools settings."
-msgstr ""
-"Decisions-modeller kan ikke generere chattekst. Bruk den som aktiv profil "
-"for enkeltvurderinger, eller velg den som profil for kommandovalidatoren i "
-"verktøyinnstillingene."
-
-msgid "No tasks configured. Add a task to create reusable prompt shortcuts."
-msgstr ""
-"Ingen oppgaver konfigurert. Legg til en oppgave for å opprette gjenbrukbare "
-"hurtigtaster for ledetekst."
-
-msgid "AUTO"
-msgstr "AUTO"
-
-msgid "Cancel"
-msgstr "Avbryt"
-
-msgid "Add Task"
-msgstr "Legg til oppgave"
-
-msgid "Task name"
-msgstr "Oppgavenavn"
-
-msgid "Prompt to send"
-msgstr "Ledetekst som skal sendes"
-
-msgid "Skip approvals"
-msgstr "Hopp over godkjenninger"
-
-msgid "Auto-submit task prompt to chat"
-msgstr "Send oppgaveprompt automatisk til chat"
-
-msgid "Update Task"
-msgstr "Oppdater oppgave"
-
-msgid "Save Task"
-msgstr "Lagre oppgave"
-
-msgid "A task named \"%1\" already exists."
-msgstr "En oppgave kalt \"%1\" finnes allerede."
-
-msgid ""
-"Tasks are reusable prompt shortcuts. Use /task <name> in chat or the toolbar "
-"button to run them. Tasks with skip approvals enabled will run tools "
-"automatically."
-msgstr ""
-"Oppgaver er gjenbrukbare ledetekstsnarveger. Bruk /task <navn> i chatten "
-"eller verktøylinjeknappen for å kjøre dem. Oppgaver med aktivert hopp over "
-"godkjenninger vil kjøre verktøy automatisk."
-
 msgid "Ask before running"
 msgstr "Spør før kjøring"
-
-msgid "Error: URL must start with http:// or https://"
-msgstr "Feil: URL må starte med http:// eller https://"
-
-msgid "Error: content exceeds max write size (%1 bytes)"
-msgstr "Feil: innhold overskrider maksimal skrivingsstørrelse (%1 byte)"
-
-msgid ""
-"Error: Invalid HTTP method. Only GET, POST, PUT, DELETE, PATCH, HEAD, "
-"OPTIONS are allowed."
-msgstr ""
-"Feil: Ugyldig HTTP-metode. Bare GET, POST, PUT, DELETE, PATCH, HEAD, OPTIONS "
-"er tillatt."
-
-msgid "Search provider %1 not supported"
-msgstr "Søkeleverandør %1 støttes ikke"
-
-msgid "Searching the web for: %1…"
-msgstr "Søker på nettet etter: %1…"
 
 msgid ""
 "This tool allows the primary assistant to retrieve original transcripts from "
@@ -158,37 +95,6 @@ msgstr ""
 "Dette verktøyet lar hovedassistenten hente originale utskrifter fra siterte "
 "meldingsområder. Det kjører automatisk uten å be om tillatelse når "
 "kontekstkomprimering er aktiv."
-
-msgid "No command provided."
-msgstr "Ingen kommando oppgitt."
-
-msgid "Saved phrases:"
-msgstr "Lagrede fraser:"
-
-msgid ""
-"Nothing remembered yet. The assistant can save phrases with its plm_edit_memory "
-"tool, or add them below."
-msgstr ""
-"Ingenting husket ennå. Assistenten kan lagre fraser med plm_edit_memory-"
-"verktøyet sitt, eller legg dem til nedenfor."
-
-msgid "Edit"
-msgstr "Rediger"
-
-msgid "Save"
-msgstr "Lagre"
-
-msgid "Remove"
-msgstr "Fjern"
-
-msgid "Memory is full"
-msgstr "Minnet er fullt"
-
-msgid "Add a phrase…"
-msgstr "Legg til en frase…"
-
-msgid "Add"
-msgstr "Legg til"
 
 msgid "Manage and discover skills in the Skills settings page."
 msgstr ""
@@ -272,6 +178,50 @@ msgstr ""
 "over når den ferdigheten har merket av for «Tillat kjøring av "
 "ferdighetsskript uten godkjenning» på innstillingssiden for ferdigheter."
 
+msgid "Saved phrases:"
+msgstr "Lagrede fraser:"
+
+msgid ""
+"Nothing remembered yet. The assistant can save phrases with its "
+"plm_edit_memory tool, or add them below."
+msgstr ""
+"Ingenting husket ennå. Assistenten kan lagre fraser med plm_edit_memory-"
+"verktøyet sitt, eller legg dem til nedenfor."
+
+msgid "Edit"
+msgstr "Rediger"
+
+msgid "Save"
+msgstr "Lagre"
+
+msgid "Remove"
+msgstr "Fjern"
+
+msgid "Memory is full"
+msgstr "Minnet er fullt"
+
+msgid "Add a phrase…"
+msgstr "Legg til en frase…"
+
+msgid "Add"
+msgstr "Legg til"
+
+msgid "Error: URL must start with http:// or https://"
+msgstr "Feil: URL må starte med http:// eller https://"
+
+msgid ""
+"Error: Invalid HTTP method. Only GET, POST, PUT, DELETE, PATCH, HEAD, "
+"OPTIONS are allowed."
+msgstr ""
+"Feil: Ugyldig HTTP-metode. Bare GET, POST, PUT, DELETE, PATCH, HEAD, OPTIONS "
+"er tillatt."
+
+msgid "Error: content exceeds max write size (%1 bytes)"
+msgstr "Feil: innhold overskrider maksimal skrivingsstørrelse (%1 byte)"
+
+msgid "No command provided."
+msgstr "Ingen kommando oppgitt."
+
 msgid "Ask before running commands from LLM"
 msgstr "Spør før du kjører kommandoer fra LLM"
 
@@ -293,6 +243,19 @@ msgstr ""
 
 msgid "Note: This tool is not restricted by the path whitelist."
 msgstr "Merk: Dette verktøyet er ikke begrenset av sti-hvitelisten."
+
+msgid "Run commands in a PTY"
+msgstr "Kjør kommandoer i en PTY"
+
+msgid "Not supported with the screen backend (uses standard stdout pipes)."
+msgstr "Støttes ikke med screen-bakenden (bruker standard stdout-rør)."
+
+msgid ""
+"Execute commands inside a pseudo-terminal (with pagers disabled via "
+"PAGER=cat). Uncheck to use standard stdout pipes."
+msgstr ""
+"Kjør kommandoer inne i en pseudoterminal (med sidevekslere deaktivert via "
+"PAGER=cat). Fjern avmerking for å bruke standard stdout-rør."
 
 msgid "Session Multiplexer"
 msgstr "Øktmultiplekser"
@@ -400,53 +363,11 @@ msgstr "Tester…"
 msgid "Test Validator"
 msgstr "Test validator"
 
-msgid "Color button"
-msgstr "Fargeknapp"
+msgid "Search provider %1 not supported"
+msgstr "Søkeleverandør %1 støttes ikke"
 
-msgid "Current color is %1. This button will open a color chooser dialog."
-msgstr "Gjeldende farge er %1. Denne knappen vil åpne en fargevelgerdialog."
-
-msgid "Current color is %1."
-msgstr "Gjeldende farge er %1."
-
-msgid "Microphone recording failed"
-msgstr "Mikrofonopptak mislyktes"
-
-msgid "No microphone found"
-msgstr "Ingen mikrofon funnet"
-
-msgid "No microphone available"
-msgstr "Ingen mikrofon tilgjengelig"
-
-msgid "Recording…"
-msgstr "Tar opp…"
-
-msgid "Could not start recording: %1"
-msgstr "Kunne ikke starte opptak: %1"
-
-msgid "Could not start shell audio recorder (install pw-record or ffmpeg)"
-msgstr "Kunne ikke starte skall-lydopptaker (installer pw-record eller ffmpeg)"
-
-msgid "Processing…"
-msgstr "Behandler…"
-
-msgid "Failed to stop recording"
-msgstr "Kunne ikke stoppe opptak"
-
-msgid "Shell recorder stop is not configured"
-msgstr "Stopp av skallopptaker er ikke konfigurert"
-
-msgid "Shell recording failed"
-msgstr "Skallopptak mislyktes"
-
-msgid "Recording stopped unexpectedly"
-msgstr "Opptaket stoppet uventet"
-
-msgid "Recording produced no file"
-msgstr "Opptaket produserte ingen fil"
-
-msgid "Recording failed"
-msgstr "Opptak mislyktes"
+msgid "Searching the web for: %1…"
+msgstr "Søker på nettet etter: %1…"
 
 msgid "No audio file to transcribe"
 msgstr "Ingen lydfil å transkribere"
@@ -499,6 +420,98 @@ msgstr "STT mislyktes (HTTP %1)"
 msgid "STT request failed: %1"
 msgstr "STT-forespørsel mislyktes: %1"
 
+msgid "No tasks configured. Add a task to create reusable prompt shortcuts."
+msgstr ""
+"Ingen oppgaver konfigurert. Legg til en oppgave for å opprette gjenbrukbare "
+"hurtigtaster for ledetekst."
+
+msgid "AUTO"
+msgstr "AUTO"
+
+msgid "Cancel"
+msgstr "Avbryt"
+
+msgid "Add Task"
+msgstr "Legg til oppgave"
+
+msgid "Task name"
+msgstr "Oppgavenavn"
+
+msgid "Prompt to send"
+msgstr "Ledetekst som skal sendes"
+
+msgid "Skip approvals"
+msgstr "Hopp over godkjenninger"
+
+msgid "Auto-submit task prompt to chat"
+msgstr "Send oppgaveprompt automatisk til chat"
+
+msgid "Update Task"
+msgstr "Oppdater oppgave"
+
+msgid "Save Task"
+msgstr "Lagre oppgave"
+
+msgid "A task named \"%1\" already exists."
+msgstr "En oppgave kalt \"%1\" finnes allerede."
+
+msgid ""
+"Tasks are reusable prompt shortcuts. Use /task <name> in chat or the toolbar "
+"button to run them. Tasks with skip approvals enabled will run tools "
+"automatically."
+msgstr ""
+"Oppgaver er gjenbrukbare ledetekstsnarveger. Bruk /task <navn> i chatten "
+"eller verktøylinjeknappen for å kjøre dem. Oppgaver med aktivert hopp over "
+"godkjenninger vil kjøre verktøy automatisk."
+
+msgid "Color button"
+msgstr "Fargeknapp"
+
+msgid "Current color is %1. This button will open a color chooser dialog."
+msgstr "Gjeldende farge er %1. Denne knappen vil åpne en fargevelgerdialog."
+
+msgid "Current color is %1."
+msgstr "Gjeldende farge er %1."
+
+msgid "Microphone recording failed"
+msgstr "Mikrofonopptak mislyktes"
+
+msgid "No microphone found"
+msgstr "Ingen mikrofon funnet"
+
+msgid "No microphone available"
+msgstr "Ingen mikrofon tilgjengelig"
+
+msgid "Recording…"
+msgstr "Tar opp…"
+
+msgid "Could not start recording: %1"
+msgstr "Kunne ikke starte opptak: %1"
+
+msgid "Could not start shell audio recorder (install pw-record or ffmpeg)"
+msgstr "Kunne ikke starte skall-lydopptaker (installer pw-record eller ffmpeg)"
+
+msgid "Processing…"
+msgstr "Behandler…"
+
+msgid "Failed to stop recording"
+msgstr "Kunne ikke stoppe opptak"
+
+msgid "Shell recorder stop is not configured"
+msgstr "Stopp av skallopptaker er ikke konfigurert"
+
+msgid "Shell recording failed"
+msgstr "Skallopptak mislyktes"
+
+msgid "Recording stopped unexpectedly"
+msgstr "Opptaket stoppet uventet"
+
+msgid "Recording produced no file"
+msgstr "Opptaket produserte ingen fil"
+
+msgid "Recording failed"
+msgstr "Opptak mislyktes"
+
 msgid "Refresh model list"
 msgstr "Oppdater modellliste"
 
@@ -516,18 +529,6 @@ msgstr "Bruk \"%1\""
 
 msgid "Fetching…"
 msgstr "Henter…"
-
-msgid "Stop command"
-msgstr "Stopp kommando"
-
-msgid "Open terminal attached to this session"
-msgstr "Åpne terminal tilknyttet denne sesjonen"
-
-msgid "Collapse result"
-msgstr "Fold sammen resultat"
-
-msgid "Copy output"
-msgstr "Kopier utdata"
 
 msgid ""
 "No custom tools configured. Add a custom tool to expose your own commands to "
@@ -778,6 +779,169 @@ msgstr "Tilbakestill til standardmal"
 msgid "Preview:"
 msgstr "Forhåndsvisning:"
 
+msgid "Speech-to-text is not configured"
+msgstr "Tale-til-tekst er ikke konfigurert"
+
+msgid "Unknown STT backend: %1"
+msgstr "Ukjent STT-motor: %1"
+
+msgid "Whisper CLI runner is not available"
+msgstr "Whisper-CLI-kjører er ikke tilgjengelig"
+
+msgid "Could not build Whisper command"
+msgstr "Kunne ikke bygge Whisper-kommando"
+
+msgid "STT backend does not support model listing"
+msgstr "STT-motoren støtter ikke listing av modeller"
+
+msgid "Profile Header:"
+msgstr "Profiloverskrift:"
+
+msgid "Show provider and model in profile header"
+msgstr "Vis leverandør og modell i profiloverskrift"
+
+msgid "Chat Spacing: %1px"
+msgstr "Chatavstand: %1px"
+
+msgid "Compact"
+msgstr "Kompakt"
+
+msgid "Spacious"
+msgstr "Romslig"
+
+msgid "Chat Labels:"
+msgstr "Chat-etiketter:"
+
+msgid "User label:"
+msgstr "Brukeretikett:"
+
+msgid "You"
+msgstr "Du"
+
+msgid "Assistant label:"
+msgstr "Assistentetikett:"
+
+msgid "Assistant"
+msgstr "Assistent"
+
+msgid "Use model name as assistant label"
+msgstr "Bruk modellnavn som assistentetikett"
+
+msgid "Chat Colors:"
+msgstr "Chat-farger:"
+
+msgid "Use custom user color"
+msgstr "Bruk tilpasset brukerfarge"
+
+msgid "Use custom assistant color"
+msgstr "Bruk tilpasset assistentfarge"
+
+msgid "UI Font:"
+msgstr "Grensesnittskrift:"
+
+msgid "Use custom UI font"
+msgstr "Bruk egendefinert grensesnittskrift"
+
+msgid "Code Font:"
+msgstr "Kodeskrift:"
+
+msgid "Use custom code font"
+msgstr "Bruk egendefinert kodeskrift"
+
+msgid "Thoughts Font:"
+msgstr "Tankeskrift:"
+
+msgid "Use custom thoughts font"
+msgstr "Bruk egendefinert tankeskrift"
+
+msgid "LaTeX Rendering:"
+msgstr "LaTeX-rendering:"
+
+msgid "Leave as TeX"
+msgstr "Behold som TeX"
+
+msgid "Replace with Unicode (Default)"
+msgstr "Erstatt med Unicode (standard)"
+
+msgid "Mathtext"
+msgstr "Mathtext"
+
+msgid "Mathtext (python3-matplotlib missing)"
+msgstr "Mathtext (python3-matplotlib mangler)"
+
+msgid "Header Icons:"
+msgstr "Overskriftsikoner:"
+
+msgid "Profile Header"
+msgstr "Profiloverskrift"
+
+msgid "Always show Tasks"
+msgstr "Vis alltid Oppgaver"
+
+msgid "Always show Auto Toggle"
+msgstr "Vis alltid Auto-veksler"
+
+msgid "Show History"
+msgstr "Vis historikk"
+
+msgid "History placement:"
+msgstr "Plassering av historikk:"
+
+msgid "Auto"
+msgstr "Auto"
+
+msgid "Header button"
+msgstr "Knapp i toppfeltet"
+
+msgid "Sidebar"
+msgstr "Sidepanel"
+
+msgid ""
+"Auto shows the sidebar when it fits beside the chat. Sidebar always shows it "
+"and widens the minimum size to fit both."
+msgstr ""
+"Auto viser sidepanelet når det får plass ved siden av chatten. Sidepanel "
+"viser det alltid og øker minstestørrelsen så begge får plass."
+
+msgid "Show Copy conversation"
+msgstr "Vis Kopier samtale"
+
+msgid "Show Context compaction summary"
+msgstr "Vis sammendrag for kontekstkomprimering"
+
+msgid "Show New chat"
+msgstr "Vis Ny chat"
+
+msgid "Show Settings"
+msgstr "Vis Innstillinger"
+
+msgid "Show Pin"
+msgstr "Vis festikonet"
+
+msgid "New chat"
+msgstr "Ny chat"
+
+msgid "Today"
+msgstr "I dag"
+
+msgid "Yesterday"
+msgstr "I går"
+
+msgid "Previous 7 days"
+msgstr "Siste 7 dager"
+
+msgid "Older"
+msgstr "Eldre"
+
+msgid "No recent chats"
+msgstr "Ingen nylige chatter"
+
+msgid "Open history folder..."
+msgstr "Åpne historikkmappe..."
+
+msgid "Clear all history..."
+msgstr "Tøm all historikk..."
+
 msgid "Tool Request: %1"
 msgstr "Verktøyforespørsel: %1"
 
@@ -806,279 +970,6 @@ msgstr "Avslå"
 msgid "Approve"
 msgstr "Godkjenn"
 
-msgid "Loaded %1 skill"
-msgstr "%1 ferdighet lastet inn"
-
-msgid "Yes"
-msgstr "Ja"
-
-msgid "No"
-msgstr "Nei"
-
-msgid "Uncertain"
-msgstr "Usikker"
-
-msgid "Voice message"
-msgstr "Talemelding"
-
-msgid "You"
-msgstr "Du"
-
-msgid "Error"
-msgstr "Feil"
-
-msgid "Web Search"
-msgstr "Nettsøk"
-
-msgid "Assistant"
-msgstr "Assistent"
-
-msgid "compacted"
-msgstr "komprimert"
-
-msgid ""
-"This message has been summarized into the compacted context. Citations "
-"active."
-msgstr ""
-"Denne meldingen er oppsummert i den komprimerte konteksten. Sitater aktive."
-
-msgid ""
-"Mathtext rendering fell back to Unicode replacement (matplotlib not "
-"installed or error occurred)"
-msgstr ""
-"Mathtext-rendering falt tilbake til Unicode-erstatning (matplotlib er ikke "
-"installert eller det oppstod en feil)"
-
-msgid "Thinking"
-msgstr "Tenker…"
-
-msgid "Searched for: %1"
-msgstr "Søkte etter: %1"
-
-msgid "Show %1 results"
-msgstr "Vis %1 resultater"
-
-msgid "Save & Retry"
-msgstr "Lagre og prøv igjen"
-
-msgid "Copy to clipboard"
-msgstr "Kopier til utklippstavle"
-
-msgid "Edit message"
-msgstr "Rediger melding"
-
-msgid "Edit response"
-msgstr "Rediger svar"
-
-msgid "Retry from here"
-msgstr "Prøv igjen herfra"
-
-msgid "Regenerate response"
-msgstr "Regenerer svar"
-
-msgid "Share output with assistant"
-msgstr "Del utdata med assistenten"
-
-msgid "Stop reading"
-msgstr "Stopp opplesing"
-
-msgid "Read aloud"
-msgstr "Les opp"
-
-msgid "The model loaded this skill's instructions into context before acting."
-msgstr ""
-"Modellen lastet inn instruksjonene for denne ferdigheten i konteksten før "
-"den handlet."
-
-msgid "Text to Speech"
-msgstr "Talesyntese"
-
-msgid "Text-to-speech test completed successfully."
-msgstr "Test av talesyntese fullført."
-
-msgid "TTS test failed (exit %1): %2"
-msgstr "TTS-test mislyktes (avslutt %1): %2"
-
-msgid "TTS test failed (exit %1)."
-msgstr "TTS-test mislyktes (avslutt %1)."
-
-msgid "Reused API key from Speech to Text."
-msgstr "Gjenbrukte API-nøkkel fra tale-til-tekst."
-
-msgid "Reused API key from General settings."
-msgstr "Gjenbrukte API-nøkkel fra generelle innstillinger."
-
-msgid "Reused API key from Chat profile (%1)."
-msgstr "Gjenbrukte API-nøkkel fra chatprofil (%1)."
-
-msgid "API key saved to KWallet."
-msgstr "API-nøkkel lagret i KWallet."
-
-msgid "API key saved to local fallback."
-msgstr "API-nøkkel lagret i lokal reserve."
-
-msgid "Set an API endpoint first."
-msgstr "Angi et API-endepunkt først."
-
-msgid "Fetching TTS models…"
-msgstr "Henter TTS-modeller…"
-
-msgid "Loaded %1 TTS model(s)."
-msgstr "Lastet inn %1 TTS-modell(er)."
-
-msgid "Hello! Text to speech is working in PlasmaLLM."
-msgstr "Hei! Talesyntese fungerer i PlasmaLLM."
-
-msgid "Text to Speech:"
-msgstr "Talesyntese:"
-
-msgid "Enable text-to-speech output"
-msgstr "Aktiver talesyntese"
-
-msgid ""
-"Enables speech synthesis. Messages can be read aloud using the speaker "
-"button on chat responses."
-msgstr ""
-"Aktiverer talesyntese. Meldinger kan leses opp med høyttalerknappen på "
-"chatsvar."
-
-msgid "Auto-read:"
-msgstr "Automatisk opplesing:"
-
-msgid "Automatically read new assistant responses aloud"
-msgstr "Les opp nye svar fra assistenten automatisk"
-
-msgid "Only auto-read when prompted with voice (STT)"
-msgstr "Les opp automatisk bare når det er spurt med stemme (STT)"
-
-msgid ""
-"When 'Only when prompted with voice' is checked, typed prompts won't trigger "
-"audio playback, but voice-dictated questions will speak the answer back."
-msgstr ""
-"Når «Bare når det er spurt med stemme» er avkrysset, utløser skrevne "
-"spørsmål ikke avspilling, men stemmediktert spørsmål får svaret opplest."
-
-msgid "Don't output text until TTS is ready"
-msgstr "Ikke vis tekst før TTS er klar"
-
-msgid ""
-"Hides response text while generating and preparing audio, displaying the "
-"response only when speech is ready to play."
-msgstr ""
-"Skjuler svarteksten mens den genereres og lyden forberedes, og viser den "
-"først når talen er klar til avspilling."
-
-msgid "Style / tone hint:"
-msgstr "Stil-/tonehint:"
-
-msgid "e.g. <sarcastic>, [whispering], <excited>"
-msgstr "f.eks. <sarcastic>, [whispering], <excited>"
-
-msgid ""
-"Speech hint or tone directive (supported by Gemini and modern TTS "
-"endpoints). You can use tags like <sarcastic> or placeholders like [tone: "
-"sarcastic] {text}."
-msgstr ""
-"Hint eller toneangivelse for tale (støttet av Gemini og moderne TTS-"
-"endepunkter). Du kan bruke koder som <sarcastic> eller plassholdere som "
-"[tone: sarcastic] {text}."
-
-msgid "Allow agent to set their own tone/style"
-msgstr "La agenten velge sin egen tone/stil"
-
-msgid ""
-"Exposes a tool allowing the assistant to dynamically adjust its speech style "
-"or emotion based on conversation context or user requests."
-msgstr ""
-"Gir et verktøy som lar assistenten dynamisk justere talestil eller følelse "
-"basert på samtalekonteksten eller brukerens ønsker."
-
-msgid "Synthesizer"
-msgstr "Syntesizer"
-
-msgid "TTS backend:"
-msgstr "TTS-backend:"
-
-msgid "Speech rate:"
-msgstr "Talehastighet:"
-
-msgid "Speech pitch:"
-msgstr "Tonehøyde:"
-
-msgid "Voice name:"
-msgstr "Stemmenavn:"
-
-msgid "Default or specific voice (spd-say -L)"
-msgstr "Standard eller spesifikk stemme (spd-say -L)"
-
-msgid "Language hint:"
-msgstr "Språkhint:"
-
-msgid "Optional ISO code, e.g. en, de, fr"
-msgstr "Valgfri ISO-kode, f.eks. en, de, fr"
-
-msgid "Provider preset:"
-msgstr "Leverandørforhåndsinnstilling:"
-
-msgid "API Endpoint:"
-msgstr "API-endepunkt:"
-
-msgid "API key:"
-msgstr "API-nøkkel:"
-
-msgid "Provider API key"
-msgstr "Leverandør-API-nøkkel"
-
-msgid "Show/hide key"
-msgstr "Vis/skjul nøkkel"
-
-msgid "Save API key"
-msgstr "Lagre API-nøkkel"
-
-msgid "Model:"
-msgstr "Modell:"
-
-msgid "Fetch TTS models"
-msgstr "Hent TTS-modeller"
-
-msgid "Voice:"
-msgstr "Stemme:"
-
-msgid "Audio format:"
-msgstr "Lydformat:"
-
-msgid ""
-"Note: Gemini TTS requires 'pcm'. PlasmaLLM automatically converts the raw "
-"24kHz stream into playable WAV audio."
-msgstr ""
-"Merk: Gemini TTS krever «pcm». PlasmaLLM konverterer automatisk den rå 24 "
-"kHz-strømmen til avspillbar WAV-lyd."
-
-msgid "Command / binary:"
-msgstr "Kommando / binærfil:"
-
-msgid "e.g. espeak-ng, piper"
-msgstr "f.eks. espeak-ng, piper"
-
-msgid "Command template:"
-msgstr "Kommandomal:"
-
-msgid "e.g. echo {text} | piper --model en.onnx --output_raw | pw-play -"
-msgstr "f.eks. echo {text} | piper --model en.onnx --output_raw | pw-play -"
-
-msgid ""
-"Placeholders: {text} (quoted text), {voice} (voice identifier), {rate} "
-"(speech rate). If omitted, text is appended."
-msgstr ""
-"Plassholdere: {text} (sitert tekst), {voice} (stemmeidentifikator), {rate} "
-"(talehastighet). Hvis utelatt, legges teksten til på slutten."
-
-msgid "Test:"
-msgstr "Test:"
-
-msgid "Test Voice"
-msgstr "Test stemme"
-
 msgid ""
 "Execute a shell command on the user's system and return its output. "
 "Guidelines:\n"
@@ -1096,9 +987,9 @@ msgid ""
 "- For auto-run tools: Be conservative and prefer read-only commands. If an "
 "action is potentially disruptive, describe it in plain text and wait for "
 "explicit user approval before calling the tool.\n"
-"- You MUST prefer other, more specific tools (like plm_read_file, plm_write_file, "
-"plm_search_files, etc.) if they can accomplish the task. Only use this tool if "
-"no other tool is suitable."
+"- You MUST prefer other, more specific tools (like plm_read_file, "
+"plm_write_file, plm_search_files, etc.) if they can accomplish the task. "
+"Only use this tool if no other tool is suitable."
 msgstr ""
 "Kjører en skallkommando på brukerens system og returnerer utdataene. "
 "Retningslinjer:\n"
@@ -1117,9 +1008,9 @@ msgstr ""
 "skrivebeskyttede kommandoer. Hvis en handling er potensielt forstyrrende, "
 "beskriv den i ren tekst og vent på eksplisitt brukergodkjenning før du "
 "kaller verktøyet.\n"
-"- Du MÅ foretrekke andre, mer spesifikke verktøy (som plm_read_file, plm_write_file, "
-"plm_search_files osv.) hvis de kan utføre oppgaven. Bruk bare dette verktøyet "
-"hvis ingen andre verktøy er egnet."
+"- Du MÅ foretrekke andre, mer spesifikke verktøy (som plm_read_file, "
+"plm_write_file, plm_search_files osv.) hvis de kan utføre oppgaven. Bruk "
+"bare dette verktøyet hvis ingen andre verktøy er egnet."
 
 msgid ""
 "Read the contents of a file at the specified path. Access is restricted to "
@@ -1185,6 +1076,105 @@ msgstr ""
 "Begrunnelsen din verifiseres mot kommandoen før den kjøres, og kommandoen "
 "sjekkes for syntaksfeil i skallet; kommandoer som ikke består én av "
 "sjekkene, avvises."
+
+msgid "Loaded %1 skill"
+msgstr "%1 ferdighet lastet inn"
+
+msgid "Yes"
+msgstr "Ja"
+
+msgid "No"
+msgstr "Nei"
+
+msgid "Uncertain"
+msgstr "Usikker"
+
+msgid "Voice message"
+msgstr "Talemelding"
+
+msgid "Error"
+msgstr "Feil"
+
+msgid "Web Search"
+msgstr "Nettsøk"
+
+msgid "compacted"
+msgstr "komprimert"
+
+msgid ""
+"This message has been summarized into the compacted context. Citations "
+"active."
+msgstr ""
+"Denne meldingen er oppsummert i den komprimerte konteksten. Sitater aktive."
+
+msgid ""
+"Mathtext rendering fell back to Unicode replacement (matplotlib not "
+"installed or error occurred)"
+msgstr ""
+"Mathtext-rendering falt tilbake til Unicode-erstatning (matplotlib er ikke "
+"installert eller det oppstod en feil)"
+
+msgid "Thinking"
+msgstr "Tenker…"
+
+msgid "Searched for: %1"
+msgstr "Søkte etter: %1"
+
+msgid "Show %1 results"
+msgstr "Vis %1 resultater"
+
+msgid "Save & Retry"
+msgstr "Lagre og prøv igjen"
+
+msgid "Copy to clipboard"
+msgstr "Kopier til utklippstavle"
+
+msgid "Edit message"
+msgstr "Rediger melding"
+
+msgid "Edit response"
+msgstr "Rediger svar"
+
+msgid "Retry from here"
+msgstr "Prøv igjen herfra"
+
+msgid "Regenerate response"
+msgstr "Regenerer svar"
+
+msgid "Share output with assistant"
+msgstr "Del utdata med assistenten"
+
+msgid "Stop reading"
+msgstr "Stopp opplesing"
+
+msgid "Read aloud"
+msgstr "Les opp"
+
+msgid "The model loaded this skill's instructions into context before acting."
+msgstr ""
+"Modellen lastet inn instruksjonene for denne ferdigheten i konteksten før "
+"den handlet."
+
+msgid "Stop command"
+msgstr "Stopp kommando"
+
+msgid "Open terminal attached to this session"
+msgstr "Åpne terminal tilknyttet denne sesjonen"
+
+msgid "Collapse result"
+msgstr "Fold sammen resultat"
+
+msgid "Copy output"
+msgstr "Kopier utdata"
+
+msgid "Code"
+msgstr "Kode"
+
+msgid "Copied"
+msgstr "Kopiert"
+
+msgid "Copy code"
+msgstr "Kopier kode"
 
 msgid "Context Compaction"
 msgstr "Kontekstkomprimering"
@@ -1347,6 +1337,12 @@ msgid "Whisper CLI test failed (exit %1). Check the command."
 msgstr ""
 "Whisper-CLI-test mislyktes (avslutningskode %1). Kontroller kommandoen."
 
+msgid "API key saved to KWallet."
+msgstr "API-nøkkel lagret i KWallet."
+
+msgid "API key saved to local fallback."
+msgstr "API-nøkkel lagret i lokal reserve."
+
 msgid "Checking whether “%1” is downloaded…"
 msgstr "Sjekker om “%1” er lastet ned…"
 
@@ -1358,6 +1354,9 @@ msgstr "Tester Whisper-CLI…"
 
 msgid "Loaded %1 STT model(s)."
 msgstr "Lastet inn %1 STT-modell(er)."
+
+msgid "Set an API endpoint first."
+msgstr "Angi et API-endepunkt først."
 
 msgid "Fetching STT models…"
 msgstr "Henter STT-modeller…"
@@ -1377,9 +1376,6 @@ msgstr ""
 
 msgid "Mic button:"
 msgstr "Mikrofonknapp:"
-
-msgid "Auto"
-msgstr "Auto"
 
 msgid "Hold to talk"
 msgstr "Hold for å snakke"
@@ -1420,6 +1416,9 @@ msgstr "Leverandør:"
 msgid "Endpoint:"
 msgstr "Endepunkt:"
 
+msgid "Model:"
+msgstr "Modell:"
+
 msgid "Fetch STT models"
 msgstr "Hent STT-modeller"
 
@@ -1430,6 +1429,15 @@ msgstr ""
 "OpenRouter lister STT-modeller kun via transkripsjonsmodaliteter (denne "
 "siden gjør det)."
 
+msgid "API key:"
+msgstr "API-nøkkel:"
+
+msgid "Provider API key"
+msgstr "Leverandør-API-nøkkel"
+
+msgid "Save API key"
+msgstr "Lagre API-nøkkel"
+
 msgid "Command:"
 msgstr "Kommando:"
 
@@ -1439,6 +1447,9 @@ msgid ""
 msgstr ""
 "Kommandoprefiks, settes inn som det er. Eksempler: whisper, python3 -m "
 "whisper, toolbox run whisper."
+
+msgid "Test:"
+msgstr "Test:"
 
 msgid "Test CLI"
 msgstr "Test CLI"
@@ -1461,28 +1472,6 @@ msgstr "FP16:"
 msgid "Use --fp16 True (GPU)"
 msgstr "Bruk --fp16 True (GPU)"
 
-msgid "OpenRouter:"
-msgstr "OpenRouter:"
-
-msgid "Enable OpenRouter attribution"
-msgstr "Aktiver OpenRouter-attribusjon"
-
-msgid ""
-"OpenRouter usage is credited to PlasmaLLM in its public app rankings while "
-"requests include only the app name and URL. Uncheck to stop sending these "
-"headers."
-msgstr ""
-"OpenRouter-bruk krediteres PlasmaLLM på OpenRouters offentlige appranking, "
-"og forespørsler inkluderer bare appnavn og URL. Fjern merket for å slutte å "
-"sende disse headerne."
-
-msgid ""
-"OpenRouter attribution lets OpenRouter see that you used PlasmaLLM to access "
-"their API. Nothing about your conversations is shared."
-msgstr ""
-"OpenRouter-attribusjon lar OpenRouter se at du brukte PlasmaLLM for å få "
-"tilgang til API-et. Ingenting om samtalene dine deles."
-
 msgid "Threads:"
 msgstr "Tråder:"
 
@@ -1504,11 +1493,176 @@ msgstr "Valgfritt, legges til som det er"
 msgid "Options"
 msgstr "Alternativer"
 
+msgid "Language hint:"
+msgstr "Språkhint:"
+
 msgid "Optional, e.g. en or ja (empty = auto)"
 msgstr "Valgfritt, f.eks. no eller en (tom = auto)"
 
 msgid "Max recording (seconds):"
 msgstr "Maksimalt opptak (sekunder):"
+
+msgid "Text to Speech"
+msgstr "Talesyntese"
+
+msgid "Text-to-speech test completed successfully."
+msgstr "Test av talesyntese fullført."
+
+msgid "TTS test failed (exit %1): %2"
+msgstr "TTS-test mislyktes (avslutt %1): %2"
+
+msgid "TTS test failed (exit %1)."
+msgstr "TTS-test mislyktes (avslutt %1)."
+
+msgid "Reused API key from Speech to Text."
+msgstr "Gjenbrukte API-nøkkel fra tale-til-tekst."
+
+msgid "Reused API key from General settings."
+msgstr "Gjenbrukte API-nøkkel fra generelle innstillinger."
+
+msgid "Reused API key from Chat profile (%1)."
+msgstr "Gjenbrukte API-nøkkel fra chatprofil (%1)."
+
+msgid "Fetching TTS models…"
+msgstr "Henter TTS-modeller…"
+
+msgid "Loaded %1 TTS model(s)."
+msgstr "Lastet inn %1 TTS-modell(er)."
+
+msgid "Hello! Text to speech is working in PlasmaLLM."
+msgstr "Hei! Talesyntese fungerer i PlasmaLLM."
+
+msgid "Text to Speech:"
+msgstr "Talesyntese:"
+
+msgid "Enable text-to-speech output"
+msgstr "Aktiver talesyntese"
+
+msgid ""
+"Enables speech synthesis. Messages can be read aloud using the speaker "
+"button on chat responses."
+msgstr ""
+"Aktiverer talesyntese. Meldinger kan leses opp med høyttalerknappen på "
+"chatsvar."
+
+msgid "Auto-read:"
+msgstr "Automatisk opplesing:"
+
+msgid "Automatically read new assistant responses aloud"
+msgstr "Les opp nye svar fra assistenten automatisk"
+
+msgid "Only auto-read when prompted with voice (STT)"
+msgstr "Les opp automatisk bare når det er spurt med stemme (STT)"
+
+msgid ""
+"When 'Only when prompted with voice' is checked, typed prompts won't trigger "
+"audio playback, but voice-dictated questions will speak the answer back."
+msgstr ""
+"Når «Bare når det er spurt med stemme» er avkrysset, utløser skrevne "
+"spørsmål ikke avspilling, men stemmediktert spørsmål får svaret opplest."
+
+msgid "Don't output text until TTS is ready"
+msgstr "Ikke vis tekst før TTS er klar"
+
+msgid ""
+"Hides response text while generating and preparing audio, displaying the "
+"response only when speech is ready to play."
+msgstr ""
+"Skjuler svarteksten mens den genereres og lyden forberedes, og viser den "
+"først når talen er klar til avspilling."
+
+msgid "Style / tone hint:"
+msgstr "Stil-/tonehint:"
+
+msgid "e.g. <sarcastic>, [whispering], <excited>"
+msgstr "f.eks. <sarcastic>, [whispering], <excited>"
+
+msgid ""
+"Speech hint or tone directive (supported by Gemini and modern TTS "
+"endpoints). You can use tags like <sarcastic> or placeholders like [tone: "
+"sarcastic] {text}."
+msgstr ""
+"Hint eller toneangivelse for tale (støttet av Gemini og moderne TTS-"
+"endepunkter). Du kan bruke koder som <sarcastic> eller plassholdere som "
+"[tone: sarcastic] {text}."
+
+msgid "Allow agent to set their own tone/style"
+msgstr "La agenten velge sin egen tone/stil"
+
+msgid ""
+"Exposes a tool allowing the assistant to dynamically adjust its speech style "
+"or emotion based on conversation context or user requests."
+msgstr ""
+"Gir et verktøy som lar assistenten dynamisk justere talestil eller følelse "
+"basert på samtalekonteksten eller brukerens ønsker."
+
+msgid "Synthesizer"
+msgstr "Syntesizer"
+
+msgid "TTS backend:"
+msgstr "TTS-backend:"
+
+msgid "Speech rate:"
+msgstr "Talehastighet:"
+
+msgid "Speech pitch:"
+msgstr "Tonehøyde:"
+
+msgid "Voice name:"
+msgstr "Stemmenavn:"
+
+msgid "Default or specific voice (spd-say -L)"
+msgstr "Standard eller spesifikk stemme (spd-say -L)"
+
+msgid "Optional ISO code, e.g. en, de, fr"
+msgstr "Valgfri ISO-kode, f.eks. en, de, fr"
+
+msgid "Provider preset:"
+msgstr "Leverandørforhåndsinnstilling:"
+
+msgid "API Endpoint:"
+msgstr "API-endepunkt:"
+
+msgid "Show/hide key"
+msgstr "Vis/skjul nøkkel"
+
+msgid "Fetch TTS models"
+msgstr "Hent TTS-modeller"
+
+msgid "Voice:"
+msgstr "Stemme:"
+
+msgid "Audio format:"
+msgstr "Lydformat:"
+
+msgid ""
+"Note: Gemini TTS requires 'pcm'. PlasmaLLM automatically converts the raw "
+"24kHz stream into playable WAV audio."
+msgstr ""
+"Merk: Gemini TTS krever «pcm». PlasmaLLM konverterer automatisk den rå 24 "
+"kHz-strømmen til avspillbar WAV-lyd."
+
+msgid "Command / binary:"
+msgstr "Kommando / binærfil:"
+
+msgid "e.g. espeak-ng, piper"
+msgstr "f.eks. espeak-ng, piper"
+
+msgid "Command template:"
+msgstr "Kommandomal:"
+
+msgid "e.g. echo {text} | piper --model en.onnx --output_raw | pw-play -"
+msgstr "f.eks. echo {text} | piper --model en.onnx --output_raw | pw-play -"
+
+msgid ""
+"Placeholders: {text} (quoted text), {voice} (voice identifier), {rate} "
+"(speech rate). If omitted, text is appended."
+msgstr ""
+"Plassholdere: {text} (sitert tekst), {voice} (stemmeidentifikator), {rate} "
+"(talehastighet). Hvis utelatt, legges teksten til på slutten."
+
+msgid "Test Voice"
+msgstr "Test stemme"
 
 msgid "Testing command validation with '%1'…"
 msgstr "Tester kommandovalidering med '%1'…"
@@ -1632,160 +1786,6 @@ msgstr "Instruksjoner for prompt:"
 msgid "Reset"
 msgstr "Tilbakestill"
 
-msgid "Speech-to-text is not configured"
-msgstr "Tale-til-tekst er ikke konfigurert"
-
-msgid "Unknown STT backend: %1"
-msgstr "Ukjent STT-motor: %1"
-
-msgid "Whisper CLI runner is not available"
-msgstr "Whisper-CLI-kjører er ikke tilgjengelig"
-
-msgid "Could not build Whisper command"
-msgstr "Kunne ikke bygge Whisper-kommando"
-
-msgid "STT backend does not support model listing"
-msgstr "STT-motoren støtter ikke listing av modeller"
-
-msgid "Profile Header:"
-msgstr "Profiloverskrift:"
-
-msgid "Show provider and model in profile header"
-msgstr "Vis leverandør og modell i profiloverskrift"
-
-msgid "Chat Spacing: %1px"
-msgstr "Chatavstand: %1px"
-
-msgid "Compact"
-msgstr "Kompakt"
-
-msgid "Spacious"
-msgstr "Romslig"
-
-msgid "Chat Labels:"
-msgstr "Chat-etiketter:"
-
-msgid "User label:"
-msgstr "Brukeretikett:"
-
-msgid "Assistant label:"
-msgstr "Assistentetikett:"
-
-msgid "Use model name as assistant label"
-msgstr "Bruk modellnavn som assistentetikett"
-
-msgid "Chat Colors:"
-msgstr "Chat-farger:"
-
-msgid "Use custom user color"
-msgstr "Bruk tilpasset brukerfarge"
-
-msgid "Use custom assistant color"
-msgstr "Bruk tilpasset assistentfarge"
-
-msgid "UI Font:"
-msgstr "Grensesnittskrift:"
-
-msgid "Use custom UI font"
-msgstr "Bruk egendefinert grensesnittskrift"
-
-msgid "Code Font:"
-msgstr "Kodeskrift:"
-
-msgid "Use custom code font"
-msgstr "Bruk egendefinert kodeskrift"
-
-msgid "Thoughts Font:"
-msgstr "Tankeskrift:"
-
-msgid "Use custom thoughts font"
-msgstr "Bruk egendefinert tankeskrift"
-
-msgid "LaTeX Rendering:"
-msgstr "LaTeX-rendering:"
-
-msgid "Leave as TeX"
-msgstr "Behold som TeX"
-
-msgid "Replace with Unicode (Default)"
-msgstr "Erstatt med Unicode (standard)"
-
-msgid "Mathtext"
-msgstr "Mathtext"
-
-msgid "Mathtext (python3-matplotlib missing)"
-msgstr "Mathtext (python3-matplotlib mangler)"
-
-msgid "Header Icons:"
-msgstr "Overskriftsikoner:"
-
-msgid "Profile Header"
-msgstr "Profiloverskrift"
-
-msgid "Always show Tasks"
-msgstr "Vis alltid Oppgaver"
-
-msgid "Always show Auto Toggle"
-msgstr "Vis alltid Auto-veksler"
-
-msgid "Show History"
-msgstr "Vis historikk"
-
-msgid "History placement:"
-msgstr "Plassering av historikk:"
-
-msgid "Header button"
-msgstr "Knapp i toppfeltet"
-
-msgid "Sidebar"
-msgstr "Sidepanel"
-
-msgid ""
-"Auto shows the sidebar when it fits beside the chat. Sidebar always shows it "
-"and widens the minimum size to fit both."
-msgstr ""
-"Auto viser sidepanelet når det får plass ved siden av chatten. Sidepanel "
-"viser det alltid og øker minstestørrelsen så begge får plass."
-
-msgid "Show Copy conversation"
-msgstr "Vis Kopier samtale"
-
-msgid "Show Context compaction summary"
-msgstr "Vis sammendrag for kontekstkomprimering"
-
-msgid "Show New chat"
-msgstr "Vis Ny chat"
-
-msgid "Show Settings"
-msgstr "Vis Innstillinger"
-
-msgid "Show Pin"
-msgstr "Vis festikonet"
-
-msgid "New chat"
-msgstr "Ny chat"
-
-msgid "Today"
-msgstr "I dag"
-
-msgid "Yesterday"
-msgstr "I går"
-
-msgid "Previous 7 days"
-msgstr "Siste 7 dager"
-
-msgid "Older"
-msgstr "Eldre"
-
-msgid "No recent chats"
-msgstr "Ingen nylige chatter"
-
-msgid "Open history folder..."
-msgstr "Åpne historikkmappe..."
-
-msgid "Clear all history..."
-msgstr "Tøm all historikk..."
-
 msgid "Approve the pending tool request"
 msgstr "Godkjenn ventende verktøyforespørsel"
 
@@ -1827,6 +1827,9 @@ msgstr "List opp oppdagede ferdigheter og deres status"
 
 msgid "Run a saved task (/task <name>)"
 msgstr "Kjør en lagret oppgave (/task <name>)"
+
+msgid "Show or set thinking effort (/thinking <level>)"
+msgstr "Vis eller angi tenkenivå (/thinking <level>)"
 
 msgid "Toggle Drive Desktop mode (starts handshake and auto mode)"
 msgstr "Veksle Drive Desktop-modus (starter håndtrykk og automodus)"
@@ -1979,6 +1982,9 @@ msgstr "Skriv en melding…"
 msgid "Initializing…"
 msgstr "Initialiserer…"
 
+msgid "Thinking: %1"
+msgstr "Tenkning: %1"
+
 msgid "Attach file or image"
 msgstr "Legg til fil eller bilde"
 
@@ -2114,33 +2120,18 @@ msgstr "Lagret i KDE Wallet"
 msgid "KDE Wallet unavailable — key stored in config file"
 msgstr "KDE Wallet utilgjengelig — nøkkel lagret i konfigurasjonsfil"
 
-#, javascript-format
-msgid "Temperature: %1%"
-msgstr "Temperatur: %1%"
-
-msgid "Precise"
-msgstr "Presist"
-
-msgid "Creative"
-msgstr "Kreativt"
-
-msgid "Max Tokens:"
-msgstr "Maksimale tokens:"
-
 msgid "Thinking:"
 msgstr "Tenkning:"
 
-msgid "Off"
-msgstr "Av"
+msgid "Send reasoning via model_options"
+msgstr "Send resonnering via model_options"
 
-msgid "Low"
-msgstr "Lav"
-
-msgid "Medium"
-msgstr "Middels"
-
-msgid "High"
-msgstr "Høy"
+msgid ""
+"Send reasoning_effort inside model_options instead of at the top level. Only "
+"enable for gateways that require it."
+msgstr ""
+"Send reasoning_effort inni model_options i stedet for på toppnivå. Aktiver "
+"bare for gatewayer som krever det."
 
 msgid "Thinking budget:"
 msgstr "Tenkningsbudsjett:"
@@ -2157,17 +2148,59 @@ msgstr ""
 "sammenleggbar overskrift. Utveksling av signerte tanker til API-et skjer "
 "uavhengig av denne innstillingen."
 
+msgid "Attribute requests to PlasmaLLM"
+msgstr "Tilskriv forespørsler til PlasmaLLM"
+
+msgid ""
+"Sends only the PlasmaLLM app name and URL to supported providers. No "
+"conversation data is shared."
+msgstr ""
+"Sender bare appnavnet og URL-en til PlasmaLLM til støttede leverandører. "
+"Ingen samtaledata deles."
+
+msgid ""
+"Sends only the app name and URL to supported providers. Nothing about your "
+"conversations is shared."
+msgstr ""
+"Sender bare appnavnet og URL-en til støttede leverandører. Ingenting om "
+"samtalene dine deles."
+
+msgid "Advanced"
+msgstr "Avansert"
+
+#, javascript-format
+msgid "Temperature: %1%"
+msgstr "Temperatur: %1%"
+
+msgid "Temperature:"
+msgstr "Temperatur:"
+
+msgid "Override temperature"
+msgstr "Overstyr temperatur"
+
+msgid ""
+"When unchecked, temperature is omitted so the provider uses its model "
+"default. Many modern reasoning models reject explicit temperature values."
+msgstr "Når avmerkingen fjernes, utelates temperatur slik at leverandøren bruker modellens standardverdi. Mange moderne resonneringsmodeller avviser eksplisitte temperaturverdier."
+
+msgid "Precise"
+msgstr "Presist"
+
+msgid "Creative"
+msgstr "Kreativt"
+
+msgid "Max Tokens:"
+msgstr "Maksimale tokens:"
+
 msgid "Use Responses API"
 msgstr "Bruk Responses API"
 
 msgid ""
-"Required to surface reasoning content on OpenAI / Poe / OpenRouter / Azure "
-"(POSTs to /v1/responses instead of /v1/chat/completions). Auto-set when "
-"picking a preset."
+"Use /v1/responses instead of /v1/chat/completions. Auto-set for presets that "
+"use it."
 msgstr ""
-"Nødvendig for å vise resonnerende innhold på OpenAI / Poe / OpenRouter / "
-"Azure (POST til /v1/responses i stedet for /v1/chat/completions). Settes "
-"automatisk ved valg av forhåndsinnstilling."
+"Bruk /v1/responses i stedet for /v1/chat/completions. Settes automatisk for "
+"forhåndsinnstillinger som bruker det."
 
 msgid "Attachments:"
 msgstr "Vedlegg:"
@@ -2218,6 +2251,9 @@ msgstr "Åpne mappen der chatloggene lagres"
 
 msgid "Summarize chats:"
 msgstr "Oppsummer chatter:"
+
+msgid "Off"
+msgstr "Av"
 
 msgid "First message only"
 msgstr "Bare første melding"
@@ -2425,6 +2461,28 @@ msgstr "Ingen modeller bufret. Bruk **Hent modeller** i innstillinger."
 msgid "Switched to model: **%1**"
 msgstr "Byttet til modell: **%1**"
 
+msgid "Thinking effort is not supported for the current model."
+msgstr "Tenkenivå støttes ikke for gjeldende modell."
+
+msgid ""
+"Current thinking effort: **%1**\n"
+"\n"
+"Available levels: %2\n"
+"\n"
+"Type `/thinking <level>` to change."
+msgstr ""
+"Gjeldende tenkenivå: **%1**\n"
+"\n"
+"Tilgjengelige nivåer: %2\n"
+"\n"
+"Skriv `/thinking <level>` for å endre."
+
+msgid "Unsupported thinking level `%1`. Available: %2"
+msgstr "Ikke støttet tenkenivå `%1`. Tilgjengelig: %2"
+
+msgid "Thinking effort set to: **%1**"
+msgstr "Tenkenivå satt til: **%1**"
+
 msgid "No tasks configured. Add tasks in Settings."
 msgstr "Ingen oppgaver konfigurert. Legg til oppgaver i Innstillinger."
 
@@ -2528,6 +2586,224 @@ msgstr "Verktøy"
 
 msgid "Custom Tools"
 msgstr "Egendefinerte verktøy"
+
+#~ msgid "Low"
+#~ msgstr "Lav"
+
+#~ msgid "Medium"
+#~ msgstr "Middels"
+
+#~ msgid "High"
+#~ msgstr "Høy"
+
+#~ msgid ""
+#~ "Some gateways (for example Hermes Agent) read reasoning from "
+#~ "model_options instead of the top-level reasoning_effort field. Enable "
+#~ "only for endpoints that expect it; other APIs may reject the unknown "
+#~ "field."
+#~ msgstr ""
+#~ "Noen gatewayer (for eksempel Hermes Agent) leser resonnering fra "
+#~ "model_options i stedet for toppnivåfeltet reasoning_effort. Aktiver bare "
+#~ "for endepunkter som forventer det; andre API-er kan avvise det ukjente "
+#~ "feltet."
+
+#~ msgid ""
+#~ "Required to surface reasoning content on OpenAI / Poe / OpenRouter / "
+#~ "Azure (POSTs to /v1/responses instead of /v1/chat/completions). Auto-set "
+#~ "when picking a preset."
+#~ msgstr ""
+#~ "Nødvendig for å vise resonnerende innhold på OpenAI / Poe / OpenRouter / "
+#~ "Azure (POST til /v1/responses i stedet for /v1/chat/completions). Settes "
+#~ "automatisk ved valg av forhåndsinnstilling."
+
+#~ msgid "Enable OpenRouter attribution"
+#~ msgstr "Aktiver OpenRouter-attribusjon"
+
+#~ msgid ""
+#~ "OpenRouter usage is credited to PlasmaLLM in its public app rankings "
+#~ "while requests include only the app name and URL. Uncheck to stop sending "
+#~ "these headers."
+#~ msgstr ""
+#~ "OpenRouter-bruk krediteres PlasmaLLM på OpenRouters offentlige "
+#~ "appranking, og forespørsler inkluderer bare appnavn og URL. Fjern merket "
+#~ "for å slutte å sende disse headerne."
+
+#~ msgid ""
+#~ "OpenRouter attribution lets OpenRouter see that you used PlasmaLLM to "
+#~ "access their API. Nothing about your conversations is shared."
+#~ msgstr ""
+#~ "OpenRouter-attribusjon lar OpenRouter se at du brukte PlasmaLLM for å få "
+#~ "tilgang til API-et. Ingenting om samtalene dine deles."
+
+#~ msgid "OpenRouter:"
+#~ msgstr "OpenRouter:"
+
+#~ msgid "Chat"
+#~ msgstr "Chat"
+
+#~ msgid "Attachments"
+#~ msgstr "Vedlegg"
+
+#~ msgid "Images:"
+#~ msgstr "Bilder:"
+
+#~ msgid "History & Titles"
+#~ msgstr "Historikk og titler"
+
+#~ msgid "Chat history:"
+#~ msgstr "Chat-historikk:"
+
+#~ msgid "History titles:"
+#~ msgstr "Historikktitler:"
+
+#~ msgid "Run with:"
+#~ msgstr "Kjør med:"
+
+#~ msgid ""
+#~ "Generates titles for saved history. For in-chat context summarization, "
+#~ "see Compaction."
+#~ msgstr ""
+#~ "Genererer titler for lagret historikk. For kontekstoppsummering i "
+#~ "chatten, se Komprimering."
+
+#~ msgid "Requires auto-saved history in Structured (.jsonl) format."
+#~ msgstr "Krever automatisk lagret historikk i formatet Strukturert (.jsonl)."
+
+#~ msgid "Notifications"
+#~ msgstr "Varsler"
+
+#~ msgid "Desktop alerts:"
+#~ msgstr "Skrivebordsvarsler:"
+
+#~ msgid "Auto-Clear"
+#~ msgstr "Automatisk tømming"
+
+#~ msgid "Clear chat:"
+#~ msgstr "Tøm chat:"
+
+#~ msgid "Every time panel opens"
+#~ msgstr "Hver gang panelet åpnes"
+
+#~ msgid "Toolbar"
+#~ msgstr "Verktøylinje"
+
+#~ msgid "Header buttons:"
+#~ msgstr "Topptekstknapper:"
+
+#~ msgid "Show Profile switcher"
+#~ msgstr "Vis profilbytter"
+
+#~ msgid "Always show Tasks (even when none configured)"
+#~ msgstr "Vis alltid Oppgaver (selv når ingen er konfigurert)"
+
+#~ msgid "Always show Auto-Run toggle (even when off)"
+#~ msgstr "Vis alltid bryter for automatisk kjøring (selv når av)"
+
+#~ msgid ""
+#~ "Auto shows the sidebar when it fits; Sidebar always shows it and widens "
+#~ "the minimum size."
+#~ msgstr ""
+#~ "Auto viser sidepanelet når det får plass; Sidepanel viser det alltid og "
+#~ "øker minimumsstørrelsen."
+
+#~ msgid "Show Compaction summary"
+#~ msgstr "Vis sammendrag for komprimering"
+
+#~ msgid ""
+#~ "Drive Desktop appears automatically when Desktop Automation is enabled "
+#~ "and the driver is running."
+#~ msgstr ""
+#~ "Drive Desktop vises automatisk når Skrivebordsautomatisering er aktivert "
+#~ "og driveren kjører."
+
+#~ msgid "Model"
+#~ msgstr "Modell"
+
+#~ msgid "Profile"
+#~ msgstr "Profil"
+
+#~ msgid "Connection"
+#~ msgstr "Tilkobling"
+
+#~ msgid "Generation & Thinking"
+#~ msgstr "Generering og tenkning"
+
+#~ msgid "Enable OpenRouter attribution (all profiles)"
+#~ msgstr "Aktiver OpenRouter-attribusjon (alle profiler)"
+
+#~ msgid "Voice"
+#~ msgstr "Stemme"
+
+#~ msgid "Speech Input"
+#~ msgstr "Taleinndata"
+
+#~ msgid ""
+#~ "Configures the speech-to-text engine only. Transcripts use your active "
+#~ "chat profile (Model)."
+#~ msgstr ""
+#~ "Konfigurerer bare tale-til-tekst-motoren. Transkripsjoner bruker den "
+#~ "aktive chat-profilen din (Modell)."
+
+#~ msgid "Playback"
+#~ msgstr "Avspilling"
+
+#~ msgid "Test"
+#~ msgstr "Test"
+
+#~ msgid "Capabilities"
+#~ msgstr "Egenskaper"
+
+#~ msgid ""
+#~ "Tools and Custom Tools apply to this profile; Global Defaults and Skills "
+#~ "apply to all profiles."
+#~ msgstr ""
+#~ "Verktøy og Egendefinerte verktøy gjelder for denne profilen; Globale "
+#~ "standardverdier og Ferdigheter gjelder for alle profiler."
+
+#~ msgid "Custom Tools (This Profile)"
+#~ msgstr "Egendefinerte verktøy (Denne profilen)"
+
+#~ msgid "Skills settings are global and apply to all profiles."
+#~ msgstr ""
+#~ "Innstillinger for Ferdigheter er globale og gjelder for alle profiler."
+
+#~ msgid "Skills (All Profiles)"
+#~ msgstr "Ferdigheter (Alle profiler)"
+
+#~ msgid ""
+#~ "Enabled skills are advertised to the model by name and description; the "
+#~ "model loads full instructions on demand with the skill tool. Loaded skill "
+#~ "content is re-sent in full every turn and is never affected by context "
+#~ "compaction."
+#~ msgstr ""
+#~ "Aktiverte ferdigheter annonseres til modellen med navn og beskrivelse; "
+#~ "modellen laster inn fullstendige instruksjoner ved behov med skill-"
+#~ "verktøyet. Innlastet ferdighetsinnhold sendes på nytt i sin helhet for "
+#~ "hver tur og påvirkes aldri av kontekstkomprimering."
+
+#~ msgid "General Tool Settings (This Profile)"
+#~ msgstr "Generelle verktøyinnstillinger (Denne profilen)"
+
+#~ msgid "Global Tool Defaults (All Profiles)"
+#~ msgstr "Globale verktøystandarder (Alle profiler)"
+
+#~ msgid "Individual Tools (This Profile)"
+#~ msgstr "Enkeltverktøy (Denne profilen)"
+
+#~ msgid "Collapse results (all profiles)"
+#~ msgstr "Skjul resultater (alle profiler)"
+
+#~ msgid "Prompt Instructions (Customized)"
+#~ msgstr "Prompt-instruksjoner (Tilpasset)"
+
+#~ msgid "Prompt Instructions"
+#~ msgstr "Prompt-instruksjoner"
+
+#~ msgid "Skill tools require Skills to be enabled globally."
+#~ msgstr "Ferdighetsverktøy krever at Ferdigheter er aktivert globalt."
+
+#~ msgid "Open Skills Tab"
+#~ msgstr "Åpne Ferdigheter-fanen"
 
 #~ msgid "Clear chat"
 #~ msgstr "Tøm chat"

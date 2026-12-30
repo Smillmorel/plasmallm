@@ -35,19 +35,18 @@ function i18n() {
 // Pure validator helpers first, so the adapter can delegate to them.
 // commandValidator imports utils.js; strip the `.import` line and wire the
 // real utils.js helpers into the sandbox (same pattern as the adapter load).
-const validatorSandbox = { console };
+function loadUtils() {
+    const u = { console };
+    vm.createContext(u);
+    vm.runInContext(
+        fs.readFileSync(path.join(__dirname, "../package/contents/ui/utils.js"), "utf8"),
+        u
+    );
+    return u;
+}
+
+const validatorSandbox = { console, Utils: loadUtils() };
 vm.createContext(validatorSandbox);
-vm.runInContext(
-    fs.readFileSync(path.join(__dirname, "../package/contents/ui/utils.js"), "utf8"),
-    validatorSandbox
-);
-validatorSandbox.Utils = {
-    hostOf: validatorSandbox.hostOf,
-    isOpenRouterHost: validatorSandbox.isOpenRouterHost,
-    isOpenRouterEndpoint: validatorSandbox.isOpenRouterEndpoint,
-    isOpenRouterProvider: validatorSandbox.isOpenRouterProvider,
-    applyOpenRouterAttribution: validatorSandbox.applyOpenRouterAttribution
-};
 vm.runInContext(
     fs.readFileSync(path.join(__dirname, "../package/contents/ui/commandValidator.js"), "utf8")
         .replace(/^\.import .*$/gm, ""),
@@ -74,18 +73,8 @@ const sandbox = {
     }
 };
 // decisions.js also imports utils.js (stripped above); wire the real helpers.
+sandbox.Utils = loadUtils();
 vm.createContext(sandbox);
-vm.runInContext(
-    fs.readFileSync(path.join(__dirname, "../package/contents/ui/utils.js"), "utf8"),
-    sandbox
-);
-sandbox.Utils = {
-    hostOf: sandbox.hostOf,
-    isOpenRouterHost: sandbox.isOpenRouterHost,
-    isOpenRouterEndpoint: sandbox.isOpenRouterEndpoint,
-    isOpenRouterProvider: sandbox.isOpenRouterProvider,
-    applyOpenRouterAttribution: sandbox.applyOpenRouterAttribution
-};
 
 let responder = null;
 sandbox.XMLHttpRequest = function () {
@@ -125,7 +114,9 @@ eq(D.id, "decisions", "adapter id");
 eq(D.capabilities.chatMode, "decisions", "chatMode capability");
 eq(D.capabilities.fetchModels, true, "fetchModels capability");
 eq(D.capabilities.reasoningEffort, false, "no reasoning effort");
-eq(D.presets.length, 2, "two presets");
+eq(D.presets.length, 3, "three presets");
+ok(D.presets.some(p => p.name === "RouterPlus (decisions)" && p.url === "https://api.routerplus.com/v1"),
+    "routerplus decisions preset registered");
 eq(D.buildTools({}), [], "no tools");
 
 // --- fetchModels ------------------------------------------------------------
@@ -153,6 +144,18 @@ function fetchOnce(endpoint, key, body, status) {
     });
     eq(r.out.models, ["~typesafe/jev-latest", "typesafe/jev-1.13"], "openrouter decisions models parsed");
     ok(r.xhr.url.indexOf("output_modalities=decisions") !== -1, "openrouter decisions query");
+}
+{
+    const r = fetchOnce("https://api.routerplus.com/v1", "k", {
+        data: [{ id: "typesafe/jev-1.13" }, { id: "routerplus/decider-2b" }]
+    });
+    eq(r.out.models, ["typesafe/jev-1.13", "routerplus/decider-2b"], "routerplus decisions models parsed");
+    eq(r.xhr.url, "https://api.routerplus.com/v1/models?output_modalities=decisions", "routerplus decisions query");
+}
+{
+    const r = fetchOnce("https://api.routerplus.com/v1", "k", { error: { message: "nope" } }, 401);
+    eq(r.out.err, null, "routerplus fallback keeps error null");
+    eq(r.out.models, ["typesafe/jev-1.13"], "routerplus fallback list on error");
 }
 {
     const r = fetchOnce("https://proxy.example/v1", "", { data: [{ id: "decisions-model" }] });
@@ -193,6 +196,18 @@ function fetchOnceOpts(endpoint, key, opts, body, status) {
     const r = fetchOnceOpts("https://api.typesafe.ai/v1", "k", { attribution: true },
         { models: [{ name: "jev-latest" }] });
     ok(!("HTTP-Referer" in r.xhr.requestHeaders), "decisions fetchModels: no attribution on TypeSafe");
+}
+{
+    const r = fetchOnceOpts("https://api.routerplus.com/v1", "k", { attribution: true },
+        { data: [{ id: "typesafe/jev-1.13" }] });
+    eq(r.xhr.requestHeaders["HTTP-Referer"], REFERRER_DECISIONS, "decisions fetchModels: routerplus referer sent");
+    eq(r.xhr.requestHeaders["X-Title"], "PlasmaLLM", "decisions fetchModels: routerplus X-Title sent");
+    ok(!("X-OpenRouter-Title" in r.xhr.requestHeaders), "decisions fetchModels: routerplus omits X-OpenRouter-Title");
+}
+{
+    const r = fetchOnceOpts("https://api.routerplus.com/v1", "k", { attribution: false },
+        { data: [{ id: "typesafe/jev-1.13" }] });
+    ok(!("HTTP-Referer" in r.xhr.requestHeaders), "decisions fetchModels: routerplus opt-out");
 }
 
 // --- chat decision request ---------------------------------------------------
@@ -244,6 +259,16 @@ sandbox.Validator.postJson = postJsonStub;
     eq(postCalls[1].url, "https://api.typesafe.ai/v1/systemone", "typesafe decisions url");
     eq(postCalls[1].payload.model, "jev-latest", "typesafe model prefix stripped");
     eq(out.err, null, "typesafe no error");
+}
+{
+    let out = null;
+    D.sendDecisionChat({ endpoint: "https://api.routerplus.com/v1", apiKey: "k", model: "typesafe/jev-1.13", state: "Is the sky blue?" }, function (err, v) {
+        out = { err: err, v: v };
+    });
+    eq(postCalls[2].url, "https://api.routerplus.com/v1/decisions", "routerplus decisions url");
+    eq(postCalls[2].payload.model, "typesafe/jev-1.13", "routerplus model prefix kept");
+    eq(out.err, null, "routerplus no error");
+    eq(out.v.choice, "yes", "routerplus choice surfaced");
 }
 {
     sandbox.Validator.postJson = function (url, key, payload, optsOrCallback, callback) {

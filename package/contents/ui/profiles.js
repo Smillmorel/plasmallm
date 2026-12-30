@@ -10,6 +10,8 @@
  *   providerName: string,
  *   modelName: string,
  *   usesResponsesAPI: bool,
+ *   appAttribution: bool,
+ *   sendTemperature: bool,
  *   temperature: int,
  *   maxTokens: int,
  *   reasoningEffort: string,
@@ -57,7 +59,8 @@ function systemPromptTemplateDefault() {
 
 const PROFILE_FIELDS = [
     "apiType", "apiEndpoint", "providerName", "modelName", "usesResponsesAPI",
-    "temperature", "maxTokens", "reasoningEffort", "reasoningModelOptions",
+    "appAttribution",
+    "sendTemperature", "temperature", "maxTokens", "reasoningEffort", "reasoningModelOptions",
     "thinkingBudget", "showThoughts",
     "geminiApiVariant", "geminiAuthMethod", "geminiVertexAuthType", "geminiProjectId",
     "geminiLocation", "openaiLastProvider", "openaiLastEndpoint",
@@ -95,9 +98,11 @@ const PROFILE_DEFAULTS = {
     providerName: "",
     modelName: "",
     usesResponsesAPI: false,
-    temperature: 70,
+    appAttribution: true,
+    sendTemperature: false,
+    temperature: 100,
     maxTokens: 2048,
-    reasoningEffort: "off",
+    reasoningEffort: "default",
     reasoningModelOptions: false,
     thinkingBudget: 4096,
     showThoughts: true,
@@ -294,6 +299,13 @@ function duplicateProfile(profile, newName) {
 function applyToConfig(profile, config) {
     if (!profile) return;
     PROFILE_FIELDS.forEach(f => {
+        if (f === "appAttribution") {
+            var fallback = typeof config[f] === "boolean"
+                ? config[f]
+                : PROFILE_DEFAULTS.appAttribution;
+            config[f] = resolveAttribution(profile, fallback);
+            return;
+        }
         var v = fieldValue(profile, f);
         if (v !== undefined)
             config[f] = v;
@@ -303,6 +315,15 @@ function applyToConfig(profile, config) {
 function applyToKCM(profile, page) {
     if (!profile) return;
     PROFILE_FIELDS.forEach(f => {
+        if (f === "appAttribution") {
+            var fallback = typeof page._preMigrationAttribution === "boolean"
+                ? page._preMigrationAttribution
+                : (typeof page["cfg_" + f] === "boolean"
+                    ? page["cfg_" + f]
+                    : PROFILE_DEFAULTS.appAttribution);
+            page["cfg_" + f] = resolveAttribution(profile, fallback);
+            return;
+        }
         var v = fieldValue(profile, f);
         if (v !== undefined)
             page["cfg_" + f] = v;
@@ -357,11 +378,98 @@ function deleteProfile(profiles, id) {
     return profiles.filter(p => p.id !== id);
 }
 
-/** Backfill missing PROFILE_FIELDS on every profile with defaults. */
-function backfillProfiles(profiles) {
+/** Seed a single missing field across all profiles (used by schema migrations). */
+function seedMissingField(profiles, field, value) {
     if (!profiles || !Array.isArray(profiles)) return profiles || [];
     profiles.forEach(p => {
+        if (p && p[field] === undefined)
+            p[field] = value;
+    });
+    return profiles;
+}
+
+function _normalizeEndpointUrl(url) {
+    return String(url || "").trim().replace(/\/+$/, "");
+}
+
+/**
+ * Determine the migrated `sendTemperature` value for a pre-v8 profile/config.
+ * Enables temperature override when the profile targets a Custom URL (either
+ * providerName === "Custom" or a non-empty endpoint not matching any preset
+ * URL, excluding Azure OpenAI whose preset URL is intentionally blank) or when
+ * the saved temperature was edited away from the legacy (70) and new (100)
+ * defaults.
+ */
+function shouldSeedSendTemperature(profile, knownPresetUrls) {
+    if (!profile) return false;
+    if (typeof profile.sendTemperature === "boolean")
+        return profile.sendTemperature;
+    if (profile.providerName === "Custom")
+        return true;
+    var ep = _normalizeEndpointUrl(profile.apiEndpoint);
+    if (ep.length > 0 && profile.providerName !== "Azure OpenAI") {
+        var known = {};
+        if (Array.isArray(knownPresetUrls)) {
+            for (var i = 0; i < knownPresetUrls.length; i++) {
+                var norm = _normalizeEndpointUrl(knownPresetUrls[i]);
+                if (norm.length > 0)
+                    known[norm] = true;
+            }
+        }
+        if (!known[ep])
+            return true;
+    }
+    if (typeof profile.temperature === "number"
+            && profile.temperature !== 70
+            && profile.temperature !== 100) {
+        return true;
+    }
+    return false;
+}
+
+/** Seed missing `sendTemperature` across all profiles for the v7 -> v8 migration. */
+function seedSendTemperature(profiles, knownPresetUrls) {
+    if (!profiles || !Array.isArray(profiles)) return profiles || [];
+    profiles.forEach(p => {
+        if (p && p.sendTemperature === undefined)
+            p.sendTemperature = shouldSeedSendTemperature(p, knownPresetUrls);
+    });
+    return profiles;
+}
+
+/** Migrate legacy reasoningEffort "off" (or empty) to "default" for v8 -> v9. */
+function migrateReasoningEffort(profiles) {
+    if (!profiles || !Array.isArray(profiles)) return profiles || [];
+    profiles.forEach(p => {
+        if (!p) return;
+        if (!p.reasoningEffort || p.reasoningEffort === "off")
+            p.reasoningEffort = "default";
+    });
+    return profiles;
+}
+
+/**
+ * Strict boolean attribution resolver for a profile with a fallback value.
+ * Missing (undefined) keys fall back to `fallback === true`; any defined
+ * non-boolean value (e.g. "false", "true", 1, {}, null) fails closed to false.
+ */
+function resolveAttribution(profile, fallback) {
+    if (profile && profile.appAttribution !== undefined)
+        return profile.appAttribution === true;
+    return fallback === true;
+}
+
+/** Backfill missing PROFILE_FIELDS on every profile with defaults. */
+function backfillProfiles(profiles, skipFields) {
+    if (!profiles || !Array.isArray(profiles)) return profiles || [];
+    var skip = {};
+    if (Array.isArray(skipFields)) {
+        for (var i = 0; i < skipFields.length; i++)
+            skip[skipFields[i]] = true;
+    }
+    profiles.forEach(p => {
         PROFILE_FIELDS.forEach(f => {
+            if (skip[f]) return;
             if (p[f] === undefined && PROFILE_DEFAULTS.hasOwnProperty(f))
                 p[f] = PROFILE_DEFAULTS[f];
         });

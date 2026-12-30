@@ -27,12 +27,27 @@ import "legacyChatLoader.js" as LegacyChatLoader
 import "skills.js" as Skills
 import "memory.js" as Memory
 import "utils.js" as Utils
+import "ansi.js" as Ansi
 
 PlasmoidItem {
     id: root
 
+    // True only when fullRepresentation is embedded directly inside a panel
+    // window (not on the desktop, standalone, or inside CompactApplet's AppletPopup).
+    readonly property bool isInlineInPanel: [
+        PlasmaCore.Types.TopEdge,
+        PlasmaCore.Types.RightEdge,
+        PlasmaCore.Types.BottomEdge,
+        PlasmaCore.Types.LeftEdge
+    ].indexOf(Plasmoid.location) !== -1
+        && (Plasmoid.formFactor === PlasmaCore.Types.Horizontal || Plasmoid.formFactor === PlasmaCore.Types.Vertical)
+        && root.fullRepresentationItem !== null
+        && root.fullRepresentationItem.Window.window !== null
+        && root.Window.window !== null
+        && root.fullRepresentationItem.Window.window === root.Window.window
+
     hideOnWindowDeactivate: !Plasmoid.configuration.pin && !preventDeactivationClose
-    activationTogglesExpanded: true
+    activationTogglesExpanded: !isInlineInPanel
 
     property bool preventDeactivationClose: false
 
@@ -169,6 +184,35 @@ PlasmoidItem {
     property bool systemPromptReady: false
     // Binding reads the profiles string so Instantiator/title update after first-run seed.
     readonly property var profilesList: Profiles.loadProfilesRaw(Plasmoid.configuration.profiles)
+    property int _modelCapsRev: 0
+    property var _persistedModelCaps: ({})
+    readonly property var activeModelCaps: {
+        var rev = _modelCapsRev; // reactive dependency for async models.dev / Ollama probes
+        return Api.resolveModelCapabilities({
+            apiType: root.effectiveApiType,
+            model: Plasmoid.configuration.modelName,
+            slot: currentModelCacheSlot(),
+            providerName: Plasmoid.configuration.providerName,
+            endpoint: Plasmoid.configuration.apiEndpoint,
+            geminiAuthMethod: Plasmoid.configuration.geminiAuthMethod,
+            persistedMap: _persistedModelCaps
+        });
+    }
+    readonly property var activeEffortChoices: {
+        var adapterCaps = Api.getCapabilities(root.effectiveApiType) || {};
+        if (adapterCaps.reasoningEffort !== true || adapterCaps.chatMode === "decisions")
+            return [];
+        return Api.availableEffortsFor(activeModelCaps);
+    }
+    // Clamped effort sent on the wire and shown consistently across composer,
+    // /thinking, and adapters so stale levels from another model never 400.
+    readonly property string effectiveReasoningEffort: {
+        var norm = Api.normalizeEffortValue(Plasmoid.configuration.reasoningEffort);
+        var choices = activeEffortChoices || [];
+        if (choices.length === 0)
+            return "default";
+        return choices.indexOf(norm) !== -1 ? norm : "default";
+    }
     property var terminalCommands: ([])
     property var saveCommands: ([])
     property string currentChatFile: ""
@@ -532,6 +576,7 @@ PlasmoidItem {
                 config: effectiveConfig,
                 text: content,
                 apiKey: apiKey,
+                attribution: Plasmoid.configuration.appAttribution,
                 onReady: readyCb,
                 isCancelled: function() {
                     return myGen !== root._ttsGen;
@@ -600,7 +645,8 @@ PlasmoidItem {
                 geminiLocation: Plasmoid.configuration.geminiLocation,
                 geminiVertexAuthType: Plasmoid.configuration.geminiVertexAuthType,
                 usesResponsesAPI: Plasmoid.configuration.usesResponsesAPI,
-                providerName: Plasmoid.configuration.providerName
+                providerName: Plasmoid.configuration.providerName,
+                attribution: Plasmoid.configuration.appAttribution === true
             };
         }
 
@@ -650,7 +696,8 @@ PlasmoidItem {
                 geminiLocation: targetProf.geminiLocation,
                 geminiVertexAuthType: targetProf.geminiVertexAuthType,
                 usesResponsesAPI: targetProf.usesResponsesAPI,
-                providerName: targetProf.providerName
+                providerName: targetProf.providerName,
+                attribution: Profiles.resolveAttribution(targetProf, Plasmoid.configuration.appAttribution)
             });
         }
 
@@ -848,7 +895,7 @@ PlasmoidItem {
                 geminiVertexAuthType: compConfig.geminiVertexAuthType,
                 usesResponsesAPI: compConfig.usesResponsesAPI,
                 providerName: compConfig.providerName,
-                attribution: Plasmoid.configuration.openrouterAttribution,
+                attribution: compConfig.attribution,
                 transcript: transcript,
                 previousSummary: prevSummary,
                 instructions: Plasmoid.configuration.compactionInstructions
@@ -947,7 +994,6 @@ PlasmoidItem {
                         { role: "system", content: Utils.CHAT_SUMMARY_INSTRUCTION },
                         { role: "user", content: prompt }
                     ],
-                    temperature: 0.2,
                     maxTokens: 512,
                     geminiApiVariant: Api.clampGeminiApiVariant(conn.geminiApiVariant,
                                                                 conn.geminiAuthMethod, conn.geminiVertexAuthType),
@@ -957,7 +1003,7 @@ PlasmoidItem {
                     geminiVertexAuthType: conn.geminiVertexAuthType,
                     usesResponsesAPI: conn.usesResponsesAPI,
                     providerName: conn.providerName,
-                    attribution: Plasmoid.configuration.openrouterAttribution,
+                    attribution: conn.attribution,
                     onChunk: function(chunk) {},
                     onThinkingChunk: function(chunk) {},
                     onComplete: function(fullText, error) {
@@ -1133,7 +1179,7 @@ PlasmoidItem {
                 audioBase64: audioBase64,
                 format: format || "wav",
                 filePath: filePath,
-                attribution: Plasmoid.configuration.openrouterAttribution,
+                attribution: Plasmoid.configuration.appAttribution,
                 callback: function(sttErr, result) {
                     if (gen !== root._sttGen) {
                         enqueueVoiceCleanup(filePath);
@@ -1170,7 +1216,7 @@ PlasmoidItem {
             config: Plasmoid.configuration,
             filePath: filePath,
             format: format || "wav",
-            attribution: Plasmoid.configuration.openrouterAttribution,
+            attribution: Plasmoid.configuration.appAttribution,
             runCommand: function(cmd, cb) {
                 if (gen !== root._sttGen) {
                     cb(i18n("Transcription canceled"), null);
@@ -1750,6 +1796,7 @@ PlasmoidItem {
 
     fullRepresentation: FullRepresentation {
         id: fullRepItem
+        focus: true
     }
 
         P5Support.DataSource {
@@ -2871,6 +2918,42 @@ PlasmoidItem {
         } else {
             root.fetchedModels = [];
         }
+        root._persistedModelCaps = Api.parsePersistedCapabilities(Plasmoid.configuration.modelCapabilities);
+        root._modelCapsRev++;
+        refreshActiveModelCapabilities();
+    }
+
+    function refreshActiveModelCapabilities() {
+        var modelId = Plasmoid.configuration.modelName || "";
+        var ep = Plasmoid.configuration.apiEndpoint || "";
+        var pn = Plasmoid.configuration.providerName || "";
+        Api.ensureModelsDevLoaded(function(err, catalog) {
+            if (!err && catalog)
+                root._modelCapsRev++;
+        });
+        if (modelId.length > 0 && Api.isOllamaTarget(pn, ep)) {
+            Api.probeOllamaModel(ep, modelId, function(err, rec) {
+                if (!err && rec)
+                    root._modelCapsRev++;
+            });
+        }
+    }
+
+    function setReasoningEffort(effort) {
+        var normalized = Api.normalizeEffortValue(effort);
+        Plasmoid.configuration.reasoningEffort = normalized;
+        var profiles = Profiles.loadProfiles(Plasmoid.configuration);
+        var active = Profiles.getActive(profiles, Plasmoid.configuration.activeProfileId);
+        if (active) {
+            var updated = Profiles.captureFromConfig(active, Plasmoid.configuration);
+            for (var i = 0; i < profiles.length; i++) {
+                if (profiles[i].id === updated.id) {
+                    profiles[i] = updated;
+                    break;
+                }
+            }
+            Profiles.saveProfiles(Plasmoid.configuration, profiles);
+        }
     }
 
     function switchProfile(profileId) {
@@ -3283,6 +3366,39 @@ PlasmoidItem {
                 }
 
                 root.appendDisplayMessage("assistant", i18n("Switched to model: **%1**", newModel), { shared: false });
+                refreshActiveModelCapabilities();
+            }
+            return true;
+        }
+        if (lower === "/thinking" || lower === "/think") {
+            var curEff = root.effectiveReasoningEffort;
+            var choices = root.activeEffortChoices || [];
+            if (choices.length === 0) {
+                root.appendDisplayMessage("assistant", i18n("Thinking effort is not supported for the current model."), { shared: false });
+            } else {
+                var listStr = choices.map(function(c) { return "`" + c + "`"; }).join(", ");
+                root.appendDisplayMessage("assistant",
+                    i18n("Current thinking effort: **%1**\n\nAvailable levels: %2\n\nType `/thinking <level>` to change.",
+                         Api.effortLabel(curEff, i18n), listStr),
+                    { shared: false });
+            }
+            return true;
+        }
+        if (lower.startsWith("/thinking ") || lower.startsWith("/think ")) {
+            var rawArg = text.trim().replace(/^\/think(?:ing)?\s+/i, "").trim().toLowerCase();
+            var targetEff = Api.normalizeEffortValue(rawArg);
+            var allowed = root.activeEffortChoices || [];
+            if (allowed.length === 0) {
+                root.appendDisplayMessage("assistant", i18n("Thinking effort is not supported for the current model."), { shared: false });
+            } else if (allowed.indexOf(targetEff) === -1) {
+                root.appendDisplayMessage("assistant",
+                    i18n("Unsupported thinking level `%1`. Available: %2", rawArg, allowed.join(", ")),
+                    { shared: false });
+            } else {
+                root.setReasoningEffort(targetEff);
+                root.appendDisplayMessage("assistant",
+                    i18n("Thinking effort set to: **%1**", Api.effortLabel(targetEff, i18n)),
+                    { shared: false });
             }
             return true;
         }
@@ -3444,7 +3560,7 @@ PlasmoidItem {
             apiKey: root.apiKey || "",
             model: Plasmoid.configuration.modelName,
             state: state,
-            attribution: Plasmoid.configuration.openrouterAttribution
+            attribution: Plasmoid.configuration.appAttribution
         }, function(err, verdict) {
             if (handleRef.aborted) return;
             root.activeRequest = null;
@@ -3751,12 +3867,13 @@ PlasmoidItem {
                 exaApiKey: root.exaApiKey,
                 model: Plasmoid.configuration.modelName,
                 messages: messages,
-                temperature: Plasmoid.configuration.temperature,
+                temperature: Plasmoid.configuration.sendTemperature ? Plasmoid.configuration.temperature : undefined,
                 maxTokens: Plasmoid.configuration.maxTokens,
-                reasoningEffort: Plasmoid.configuration.reasoningEffort,
+                reasoningEffort: root.effectiveReasoningEffort,
                 reasoningModelOptions: Plasmoid.configuration.reasoningModelOptions,
                 thinkingBudget: Plasmoid.configuration.thinkingBudget,
                 showThoughts: Plasmoid.configuration.showThoughts,
+                modelCapabilities: root.activeModelCaps,
                 usesResponsesAPI: Plasmoid.configuration.usesResponsesAPI,
                 geminiApiVariant: Api.clampGeminiApiVariant(
                     Plasmoid.configuration.geminiApiVariant,
@@ -3767,7 +3884,7 @@ PlasmoidItem {
                 geminiProjectId: Plasmoid.configuration.geminiProjectId,
                 geminiLocation: Plasmoid.configuration.geminiLocation,
                 providerName: Plasmoid.configuration.providerName,
-                attribution: Plasmoid.configuration.openrouterAttribution,
+                attribution: Plasmoid.configuration.appAttribution,
                 tools: tools,
                 onChunk: function(delta, accumulated) {
                     var suppressText = root.ttsAvailable && Plasmoid.configuration.ttsAutoRead && Plasmoid.configuration.ttsWaitUntilReady;
@@ -4111,6 +4228,7 @@ PlasmoidItem {
                 return;
             }
             var profile = {
+                apiType: conn.apiType,
                 endpoint: conn.endpoint,
                 modelName: conn.model,
                 apiKey: conn.apiKey || "",
@@ -4121,7 +4239,7 @@ PlasmoidItem {
                 command: call.args.command,
                 justification: call.args.justification || "",
                 threshold: Number(Plasmoid.configuration.commandValidatorThreshold),
-                attribution: Plasmoid.configuration.openrouterAttribution,
+                attribution: conn.attribution,
                 transport: {
                     chat: function(messages, cb) {
                         root.sendValidationChat(conn, messages, seq, cb);
@@ -4141,7 +4259,6 @@ PlasmoidItem {
                 sessionId: root.chatSessionId,
                 model: conn.model,
                 messages: messages,
-                temperature: 0,
                 maxTokens: 512,
                 geminiApiVariant: Api.clampGeminiApiVariant(conn.geminiApiVariant, conn.geminiAuthMethod, conn.geminiVertexAuthType),
                 geminiAuthMethod: conn.geminiAuthMethod,
@@ -4150,7 +4267,7 @@ PlasmoidItem {
                 geminiVertexAuthType: conn.geminiVertexAuthType,
                 usesResponsesAPI: conn.usesResponsesAPI,
                 providerName: conn.providerName,
-                attribution: Plasmoid.configuration.openrouterAttribution,
+                attribution: conn.attribution,
                 onChunk: function() {},
                 onThinkingChunk: function() {},
                 onComplete: function(fullText, error) {
@@ -4473,15 +4590,21 @@ PlasmoidItem {
             stdout = (stdout || "") + contextSummary;
         }
 
-        // Before building result string, truncate stdout at 8KB
+        // Strip ANSI escape sequences for LLM context while keeping raw ANSI in displayStdout.
+        // Only apply terminal CR overwrite normalization to plm_run_command so file tools keep raw CRs.
         var MAX_TOOL_OUTPUT = 8192;
-        if (stdout && stdout.length > MAX_TOOL_OUTPUT) {
-            stdout = stdout.substring(0, MAX_TOOL_OUTPUT) + "\n;;; (output truncated at " + MAX_TOOL_OUTPUT + " bytes)";
+        var MAX_DISPLAY_OUTPUT = 32768;
+        var rawStdout = stdout || "";
+        var isTerminalTool = (name === "plm_run_command");
+        var cleanStdout = isTerminalTool ? Ansi.normalizeCr(Ansi.stripAnsi(rawStdout)) : rawStdout;
+        var cleanStderr = stderr ? (isTerminalTool ? Ansi.normalizeCr(Ansi.stripAnsi(stderr)) : stderr) : "";
+        if (cleanStdout.length > MAX_TOOL_OUTPUT) {
+            cleanStdout = cleanStdout.substring(0, MAX_TOOL_OUTPUT) + "\n;;; (output truncated at " + MAX_TOOL_OUTPUT + " bytes)";
         }
 
         var result = header;
-        if (stdout) result += "\n" + stdout;
-        if (stderr) result += (stdout ? "\n" : "") + "stderr: " + stderr;
+        if (cleanStdout) result += "\n" + cleanStdout;
+        if (cleanStderr) result += (cleanStdout ? "\n" : "") + "stderr: " + cleanStderr;
 
         // Privacy: contract absolute home paths back to ~
         result = ToolManager.contractAllPaths(result, home, homeEnv);
@@ -4490,7 +4613,9 @@ PlasmoidItem {
         // system prompt's Active Skills section, so dumping thousands of
         // characters into the transcript window is pure noise.
         var displayContent = result;
-        var displayStdout = stdout || "";
+        var displayStdout = rawStdout.length > MAX_DISPLAY_OUTPUT
+            ? Ansi.truncateAnsi(rawStdout, MAX_DISPLAY_OUTPUT) + "\n;;; (output truncated at " + MAX_DISPLAY_OUTPUT + " bytes)"
+            : rawStdout;
         if (name === "plm_skill" && exitCode === 0) {
             displayStdout = i18n("Loaded '%1' skill — its full instructions were added to this conversation's context.", args.name || "");
             displayContent = "[" + name + "] " + displayStdout;
@@ -4827,15 +4952,21 @@ PlasmoidItem {
         }
         function onApiTypeChanged() {
             scheduleLoadApiKey(true);
+            if (!root._switchingProfile)
+                refreshActiveModelCapabilities();
         }
         function onProviderNameChanged() {
             scheduleLoadApiKey(true);
+            if (!root._switchingProfile)
+                refreshActiveModelCapabilities();
         }
         function onGeminiAuthMethodChanged() {
             normalizeGeminiApiVariant();
             // Sibling Gemini slots may still hold the same key; keep previous
             // until the wallet read finishes so chat does not 401 mid-switch.
             scheduleLoadApiKey(true, true);
+            if (!root._switchingProfile)
+                refreshActiveModelCapabilities();
         }
         function onGeminiVertexAuthTypeChanged() {
             normalizeGeminiApiVariant();
@@ -4866,6 +4997,8 @@ PlasmoidItem {
             // Custom OpenAI endpoints are part of the chat key / model-cache slot.
             // Named presets and Gemini ignore URL in the slot.
             scheduleLoadApiKey(true);
+            if (!root._switchingProfile)
+                refreshActiveModelCapabilities();
         }
         function onChatSaveFormatChanged() {
             if (Plasmoid.configuration.chatSaveFormat === "jsonl" && historyFilesModel.count === 0) {
@@ -4895,6 +5028,14 @@ PlasmoidItem {
             } else {
                 root.fetchedModels = [];
             }
+        }
+        function onModelCapabilitiesChanged() {
+            root._persistedModelCaps = Api.parsePersistedCapabilities(Plasmoid.configuration.modelCapabilities);
+            root._modelCapsRev++;
+        }
+        function onModelNameChanged() {
+            if (!root._switchingProfile)
+                refreshActiveModelCapabilities();
         }
 
         function onSysInfoOSChanged()       { if (systemPromptReady) regatherSysInfo(); }
@@ -5043,8 +5184,15 @@ PlasmoidItem {
         // Migration: v1 -> v2 (add tool settings to profiles)
         if (Plasmoid.configuration.profilesSchemaVersion === 1) {
             var profiles = Profiles.loadProfiles(Plasmoid.configuration);
+            // Seed appAttribution from legacy openrouterAttribution before copying
+            // PROFILE_FIELDS so v1 opt-outs are not overwritten by appAttribution's default.
+            Profiles.seedMissingField(profiles, "appAttribution",
+                Plasmoid.configuration.openrouterAttribution === true);
             profiles.forEach(p => {
                 Profiles.PROFILE_FIELDS.forEach(f => {
+                    // Leave sendTemperature unseeded so the v7 -> v8 migration
+                    // derives it from each profile's endpoint and temperature.
+                    if (f === "sendTemperature") return;
                     if (p[f] === undefined && Plasmoid.configuration[f] !== undefined) {
                         p[f] = Plasmoid.configuration[f];
                     }
@@ -5121,7 +5269,12 @@ fi
         // Migration: v3 -> v4 (complete profile fields so apply never leaves sticky params)
         if (Plasmoid.configuration.profilesSchemaVersion === 3) {
             var profilesV4 = Profiles.loadProfiles(Plasmoid.configuration);
-            Profiles.backfillProfiles(profilesV4);
+            // Seed legacy global attribution before backfilling defaults so v2/v3
+            // users who opted out do not get reset to true before v6 -> v7 runs.
+            Profiles.seedMissingField(profilesV4, "appAttribution",
+                Plasmoid.configuration.openrouterAttribution === true);
+            // Leave sendTemperature unseeded so v7 -> v8 derives it per profile.
+            Profiles.backfillProfiles(profilesV4, ["sendTemperature"]);
             Profiles.saveProfiles(Plasmoid.configuration, profilesV4);
             Plasmoid.configuration.profilesSchemaVersion = 4;
         }
@@ -5177,6 +5330,50 @@ fi
                 Profiles.saveProfiles(Plasmoid.configuration, profilesV6);
             }
             Plasmoid.configuration.profilesSchemaVersion = 6;
+        }
+
+        // Migration: v6 -> v7 (per-profile app attribution, renamed from
+        // deprecated openrouterAttribution). Seed each existing profile and
+        // top-level appAttribution from the legacy setting so opt-outs persist.
+        if (Plasmoid.configuration.profilesSchemaVersion === 6) {
+            var legacyAttr = Plasmoid.configuration.openrouterAttribution === true;
+            var profilesV7 = Profiles.loadProfiles(Plasmoid.configuration);
+            Profiles.seedMissingField(profilesV7, "appAttribution", legacyAttr);
+            Profiles.saveProfiles(Plasmoid.configuration, profilesV7);
+            var activeV7 = Profiles.getActive(profilesV7, Plasmoid.configuration.activeProfileId);
+            Plasmoid.configuration.appAttribution = Profiles.resolveAttribution(activeV7, legacyAttr);
+            Plasmoid.configuration.profilesSchemaVersion = 7;
+        }
+
+        // Migration: v7 -> v8 (opt-in temperature via sendTemperature).
+        // Seed sendTemperature per existing profile: true for Custom endpoints
+        // or customized temperatures (not 70 / 100), false otherwise. Preserve
+        // existing saved temperature values in all cases.
+        if (Plasmoid.configuration.profilesSchemaVersion === 7) {
+            var presetUrls = ["https://aiplatform.googleapis.com"];
+            var allPresets = Api.getAllPresets() || [];
+            for (var pi = 0; pi < allPresets.length; pi++) {
+                if (allPresets[pi].url)
+                    presetUrls.push(allPresets[pi].url);
+            }
+            var profilesV8 = Profiles.loadProfiles(Plasmoid.configuration);
+            Profiles.seedSendTemperature(profilesV8, presetUrls);
+            Profiles.saveProfiles(Plasmoid.configuration, profilesV8);
+            var activeV8 = Profiles.getActive(profilesV8, Plasmoid.configuration.activeProfileId);
+            Plasmoid.configuration.sendTemperature = activeV8
+                ? (activeV8.sendTemperature === true)
+                : Profiles.shouldSeedSendTemperature(Plasmoid.configuration, presetUrls);
+            Plasmoid.configuration.profilesSchemaVersion = 8;
+        }
+
+        // Migration: v8 -> v9 (split reasoningEffort "off" into "default" omit vs "none" explicit).
+        if (Plasmoid.configuration.profilesSchemaVersion === 8) {
+            var profilesV9 = Profiles.loadProfiles(Plasmoid.configuration);
+            Profiles.migrateReasoningEffort(profilesV9);
+            Profiles.saveProfiles(Plasmoid.configuration, profilesV9);
+            if (!Plasmoid.configuration.reasoningEffort || Plasmoid.configuration.reasoningEffort === "off")
+                Plasmoid.configuration.reasoningEffort = "default";
+            Plasmoid.configuration.profilesSchemaVersion = 9;
         }
 
         // Seed sysInfo from previous run if available
@@ -5239,16 +5436,20 @@ fi
                 Plasmoid.status = PlasmaCore.Types.ActiveStatus;
             }
         } else {
-            root.preventDeactivationClose = true;
-            focusSettleTimer.start();
+            if (!root.isInlineInPanel) {
+                root.preventDeactivationClose = true;
+                focusSettleTimer.restart();
+            }
             // Pick up newly dropped SKILL.md folders when the panel opens
             // (throttled; forced rescans happen via settings changes).
             loadSkills();
             var hadUnread = root.hasUnreadResponse;
             if (root.hasUnreadResponse) {
                 root.hasUnreadResponse = false;
+                // Clear unread RequiresAttentionStatus before CompactApplet's
+                // dialog.visible binding snapshots oldStatus.
+                Plasmoid.status = PlasmaCore.Types.ActiveStatus;
             }
-            Plasmoid.status = PlasmaCore.Types.AcceptingInputStatus;
             if (hadUnread) return;
             var mode = Plasmoid.configuration.autoClearMode;
             if (mode === 1) {

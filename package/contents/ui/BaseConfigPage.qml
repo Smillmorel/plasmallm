@@ -17,6 +17,12 @@ SimpleKCM {
 
     property bool _switchingProfile: false
     property bool _initialized: false
+    // Snapshot of the pre-v7 global attribution setting so switching or editing
+    // profiles in Settings before main.qml runs v6 -> v7 never leaks one
+    // profile's edit onto unmigrated sibling profiles.
+    property var _preMigrationAttribution: undefined
+    property bool _appAttributionTouched: false
+    property bool _sendTemperatureTouched: false
 
     // Config transaction: multi-field writes set _configTxnDepth > 0 so
     // onCfg_* handlers skip side effects (wallet/models/capture). endConfigTxn
@@ -30,6 +36,8 @@ SimpleKCM {
         // and any initial bindings have settled.
         Qt.callLater(() => {
             Profiles.ensureDefault(basePage, i18n("Default"));
+            if (cfg_profilesSchemaVersion < 7)
+                _preMigrationAttribution = (cfg_openrouterAttribution === true);
             _initialized = true;
             // Re-sync model/provider combos after init so opening settings does
             // not leave ComboBox stuck on index 0 after model assignment.
@@ -40,27 +48,65 @@ SimpleKCM {
         });
     }
 
+    function seedPreMigrationAttribution(profiles) {
+        if (cfg_profilesSchemaVersion < 7 && typeof _preMigrationAttribution === "boolean")
+            Profiles.seedMissingField(profiles, "appAttribution", _preMigrationAttribution);
+    }
+
+    function effectiveFallbackAttribution() {
+        return (cfg_profilesSchemaVersion < 7 && typeof _preMigrationAttribution === "boolean")
+            ? _preMigrationAttribution
+            : (cfg_appAttribution === true);
+    }
+
+    function effectiveActiveAttribution() {
+        if (cfg_profilesSchemaVersion < 7 && typeof _preMigrationAttribution === "boolean") {
+            var list = Profiles.loadProfilesRaw(cfg_profiles);
+            var active = Profiles.getActive(list, cfg_activeProfileId);
+            return Profiles.resolveAttribution(active, _preMigrationAttribution);
+        }
+        return cfg_appAttribution === true;
+    }
+
+    function captureNow() {
+        captureDebounce.stop();
+        if (!_initialized || _switchingProfile || inConfigTxn) return;
+        var profiles = Profiles.loadProfilesRaw(cfg_profiles);
+        seedPreMigrationAttribution(profiles);
+        var active = Profiles.getActive(profiles, cfg_activeProfileId);
+        if (!active) return;
+        var updated = Profiles.captureFromKCM(active, basePage);
+        // On a pre-v7 config where cfg_appAttribution still holds its KConfig
+        // default (true) while the user edited an unrelated setting, keep the
+        // seeded/existing profile value rather than overwriting an opt-out.
+        if (cfg_profilesSchemaVersion < 7 && !_appAttributionTouched &&
+                typeof active.appAttribution === "boolean") {
+            updated.appAttribution = active.appAttribution;
+        }
+        // On a pre-v8 config, leave sendTemperature undefined in the profile
+        // blob unless the user explicitly changed it, so main.qml's v7 -> v8
+        // migration still seeds it from the profile's endpoint/temperature.
+        if (cfg_profilesSchemaVersion < 8 && !_sendTemperatureTouched &&
+                active.sendTemperature === undefined) {
+            delete updated.sendTemperature;
+        }
+        for (var i = 0; i < profiles.length; i++) {
+            if (profiles[i].id === updated.id) {
+                profiles[i] = updated;
+                break;
+            }
+        }
+        var newBlob = JSON.stringify(profiles);
+        if (cfg_profiles !== newBlob) {
+            cfg_profiles = newBlob;
+        }
+    }
+
     Timer {
         id: captureDebounce
         interval: 250
         repeat: false
-        onTriggered: {
-            if (!_initialized || _switchingProfile || inConfigTxn) return;
-            var profiles = Profiles.loadProfilesRaw(cfg_profiles);
-            var active = Profiles.getActive(profiles, cfg_activeProfileId);
-            if (!active) return;
-            var updated = Profiles.captureFromKCM(active, basePage);
-            for (var i = 0; i < profiles.length; i++) {
-                if (profiles[i].id === updated.id) {
-                    profiles[i] = updated;
-                    break;
-                }
-            }
-            var newBlob = JSON.stringify(profiles);
-            if (cfg_profiles !== newBlob) {
-                cfg_profiles = newBlob;
-            }
-        }
+        onTriggered: captureNow()
     }
 
     // Debounced fallback when cfg changes arrive outside an explicit entry
@@ -117,6 +163,8 @@ SimpleKCM {
     property string cfg_modelNameDefault
     property string cfg_apiKey
     property string cfg_apiKeyDefault
+    property bool cfg_sendTemperature
+    property bool cfg_sendTemperatureDefault
     property int cfg_temperature
     property int cfg_temperatureDefault
     property int cfg_maxTokens
@@ -133,6 +181,8 @@ SimpleKCM {
     property bool cfg_showNotificationsMinimizedDefault
     property bool cfg_usesResponsesAPI
     property bool cfg_usesResponsesAPIDefault
+    property bool cfg_appAttribution
+    property bool cfg_appAttributionDefault
     property bool cfg_openrouterAttribution
     property bool cfg_openrouterAttributionDefault
     property string cfg_geminiApiVariant
@@ -247,6 +297,8 @@ SimpleKCM {
     property string cfg_lastClosedTimestampDefault
     property string cfg_availableModels
     property string cfg_availableModelsDefault
+    property string cfg_modelCapabilities
+    property string cfg_modelCapabilitiesDefault
     property bool cfg_enableWebSearch
     property bool cfg_enableWebSearchDefault
 
@@ -382,6 +434,8 @@ SimpleKCM {
     property bool cfg_pinDefault
     property string cfg_tasks
     property string cfg_tasksDefault
+    property bool cfg_runCommandUsePty
+    property bool cfg_runCommandUsePtyDefault
     property bool cfg_useSessionMultiplexer
     property bool cfg_useSessionMultiplexerDefault
     property string cfg_sessionMultiplexer

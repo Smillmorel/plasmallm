@@ -11,6 +11,7 @@ import org.kde.kirigami as Kirigami
 
 import "api.js" as Api
 import "toolManager.js" as ToolManager
+import "ansi.js" as Ansi
 
 Rectangle {
     id: toolBlock
@@ -129,8 +130,11 @@ Rectangle {
                 visible: !toolBlock.isRunning && (toolBlock.stdout.length > 0 || toolBlock.stderr.length > 0)
                 icon.name: "edit-copy"
                 onClicked: {
-                    var text = toolBlock.stdout;
-                    if (toolBlock.stderr) text += "\nstderr: " + toolBlock.stderr;
+                    var isTerminal = toolBlock.toolName === "plm_run_command";
+                    var outText = isTerminal ? Ansi.normalizeCr(Ansi.stripAnsi(toolBlock.stdout)) : toolBlock.stdout;
+                    var errText = toolBlock.stderr ? (isTerminal ? Ansi.normalizeCr(Ansi.stripAnsi(toolBlock.stderr)) : toolBlock.stderr) : "";
+                    var text = outText;
+                    if (errText) text += "\nstderr: " + errText;
                     copyToClipboard(text);
                 }
                 PlasmaComponents.ToolTip.text: i18n("Copy output")
@@ -141,11 +145,17 @@ Rectangle {
 
         QQC2.ScrollView {
             id: outputScroll
+            readonly property bool horizontalScroll: toolBlock.toolName === "plm_run_command"
+            readonly property bool hasHorizontalOverflow: horizontalScroll && outputLabel.implicitWidth > width + 1
             visible: !toolBlock.isRunning && (toolBlock.stdout.length > 0 || toolBlock.stderr.length > 0)
             Layout.fillWidth: true
             Layout.maximumHeight: root.uiFontPointSize * 1.4 * 15
-            Layout.preferredHeight: Math.min(outputLabel.implicitHeight + Kirigami.Units.smallSpacing * 2, Layout.maximumHeight)
-            contentWidth: availableWidth
+            Layout.preferredHeight: Math.min(
+                outputLabel.implicitHeight + Kirigami.Units.smallSpacing * 2 + (hasHorizontalOverflow ? 14 : 0),
+                Layout.maximumHeight
+            )
+            contentWidth: horizontalScroll ? outputLabel.implicitWidth : availableWidth
+            QQC2.ScrollBar.horizontal.policy: horizontalScroll ? QQC2.ScrollBar.AsNeeded : QQC2.ScrollBar.AlwaysOff
 
             background: Rectangle {
                 color: "black"
@@ -156,24 +166,27 @@ Rectangle {
             Component.onCompleted: {
                 if (contentItem && contentItem.hasOwnProperty("interactive")) {
                     contentItem.interactive = Qt.binding(function() {
-                        return outputScroll.contentHeight > outputScroll.height + 1;
+                        return outputScroll.contentHeight > outputScroll.height + 1
+                            || outputScroll.contentWidth > outputScroll.width + 1;
                     });
                 }
             }
 
             Kirigami.SelectableLabel {
                 id: outputLabel
-                width: outputScroll.availableWidth
+                width: outputScroll.horizontalScroll ? Math.max(outputScroll.width, implicitWidth) : outputScroll.availableWidth
                 padding: Kirigami.Units.smallSpacing
-                text: {
+                readonly property string rawOutput: {
                     var t = toolBlock.stdout;
                     if (toolBlock.stderr) t += (t ? "\n" : "") + "stderr: " + toolBlock.stderr;
                     return t;
                 }
-                textFormat: Text.PlainText
+                readonly property bool hasAnsi: rawOutput.indexOf("\x1b") !== -1
+                text: hasAnsi ? Ansi.ansiToHtml(rawOutput, root.codeFontFamily, outputScroll.horizontalScroll) : rawOutput
+                textFormat: hasAnsi ? Text.RichText : Text.PlainText
                 // Command output frequently contains long unbroken lines.
                 // Break them instead of overflowing the output box.
-                wrapMode: Text.WrapAnywhere
+                wrapMode: outputScroll.horizontalScroll ? Text.NoWrap : Text.WrapAnywhere
                 font.family: root.codeFontFamily
                 font.pointSize: root.codeFontPointSize
                 color: toolBlock.exitCode === 0 ? "white" : Kirigami.Theme.negativeTextColor

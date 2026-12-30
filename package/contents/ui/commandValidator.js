@@ -58,6 +58,8 @@ function backendFor(profile) {
         return "decisions";
     if (Utils.isOpenRouterHost(host) && isTypeSafeModel(profile.modelName))
         return "decisions";
+    if (Utils.isRouterPlusHost(host) && isTypeSafeModel(profile.modelName))
+        return "decisions";
     return "chat";
 }
 
@@ -84,6 +86,8 @@ function decisionsUrl(endpoint) {
         return base + "/systemone";
     if (Utils.isOpenRouterHost(host))
         return "https://openrouter.ai/api/alpha/decisions";
+    if (Utils.isRouterPlusHost(host))
+        return /\/v1$/.test(base) ? (base + "/decisions") : (base + "/v1/decisions");
     return base + "/systemone";
 }
 
@@ -251,9 +255,9 @@ function postJson(url, apiKey, payload, callbackOrOpts, callback) {
         xhr.open("POST", url);
         xhr.setRequestHeader("Content-Type", "application/json");
         xhr.setRequestHeader("Authorization", "Bearer " + (apiKey || ""));
-        // OpenRouter app attribution (see applyOpenRouterAttribution in
-        // utils.js for the explicit-true opt-out rule).
-        Utils.applyOpenRouterAttribution(xhr, opts, url);
+        // App attribution (see applyAppAttribution in utils.js for the
+        // explicit-true opt-out rule).
+        Utils.applyAppAttribution(xhr, opts, url);
         xhr.timeout = 20000;
         xhr.ontimeout = function() {
             callback("validator request timed out", null);

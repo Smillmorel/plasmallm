@@ -17,8 +17,9 @@ var id = "decisions";
 var displayName = "Decisions (TypeSafe / Jev)";
 
 var presets = [
-    { name: "TypeSafe",              url: "https://api.typesafe.ai/v1" },
-    { name: "OpenRouter (decisions)", url: "https://openrouter.ai/api/v1" }
+    { name: "TypeSafe",               url: "https://api.typesafe.ai/v1" },
+    { name: "OpenRouter (decisions)", url: "https://openrouter.ai/api/v1" },
+    { name: "RouterPlus (decisions)", url: "https://api.routerplus.com/v1" }
 ];
 
 // chatMode "decisions": no text generation, no tools. main.qml branches to the
@@ -65,9 +66,9 @@ function _getModels(url, apiKey, attribution, callback) {
         xhr.open("GET", url);
         xhr.timeout = 30000;
         xhr.setRequestHeader("Authorization", "Bearer " + (apiKey || ""));
-        // OpenRouter app attribution (see applyOpenRouterAttribution in
-        // utils.js for the explicit-true opt-out rule).
-        Utils.applyOpenRouterAttribution(xhr, { attribution: attribution }, url);
+        // App attribution (see applyAppAttribution in utils.js for the
+        // explicit-true opt-out rule).
+        Utils.applyAppAttribution(xhr, { attribution: attribution }, url);
         xhr.ontimeout = function() {
             callback("Request timed out after 30 seconds", null);
         };
@@ -123,6 +124,15 @@ function fetchModels(endpoint, apiKey, opts, callback) {
     if (Utils.isOpenRouterHost(host)) {
         _getModels(ep + "/models?output_modalities=decisions", apiKey, attribution, function(err, models) {
             if (err) fallback();
+            else callback(null, models, 200);
+        });
+        return;
+    }
+    // RouterPlus lists decision models via output_modalities=decisions.
+    if (Utils.isRouterPlusHost(host)) {
+        var rpBase = /\/v1$/.test(ep) ? ep : (ep + "/v1");
+        _getModels(rpBase + "/models?output_modalities=decisions", apiKey, attribution, function(err, models) {
+            if (err) callback(null, ["typesafe/jev-1.13"], 200);
             else callback(null, models, 200);
         });
         return;

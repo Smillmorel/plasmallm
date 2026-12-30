@@ -37,8 +37,10 @@ function loadModule(relPath, extraScope = {}) {
 }
 
 const AgentPlatform = loadModule("../package/contents/ui/adapters/agentPlatform.js");
+const ModelCapabilities = loadModule("../package/contents/ui/modelCapabilities.js");
 const Gemini = loadModule("../package/contents/ui/adapters/gemini.js", {
     AgentPlatform,
+    ModelCapabilities,
     GeminiThinking: { buildThinkingConfig: function() { return {}; } },
     ToolManager: {},
     // The adapter logs failed completions; the failure cases below are expected.
@@ -139,7 +141,51 @@ eq(chat.headers["Authorization"], "Bearer ya29.tok", "gcloud bearer auth unchang
 chat = requests.shift();
 eq(chat.url, "https://generativelanguage.googleapis.com/v1beta/models/gemini-4-argon:streamGenerateContent?alt=sse",
     "AI Studio URL unchanged");
+eq(JSON.parse(chat.body).generationConfig.temperature, 0.7, "gemini sends temperature / 100.0 when numeric");
 eq(requests.length, 0, "no stray requests");
+
+// Temperature omission and zero value on Gemini generateContent.
+({ handle, result } = send({ endpoint: "https://generativelanguage.googleapis.com", apiKey: "AIza", geminiAuthMethod: "aistudio", temperature: undefined }));
+chat = requests.shift();
+ok(!("temperature" in JSON.parse(chat.body).generationConfig), "gemini omits temperature when undefined");
+
+({ handle, result } = send({ endpoint: "https://generativelanguage.googleapis.com", apiKey: "AIza", geminiAuthMethod: "aistudio", temperature: 0 }));
+chat = requests.shift();
+eq(JSON.parse(chat.body).generationConfig.temperature, 0, "gemini sends 0 when temperature is 0");
+
+// Temperature omission and numeric values on Gemini Interactions API.
+const GeminiInteractions = loadModule("../package/contents/ui/adapters/gemini_interactions.js", {
+    ModelCapabilities,
+    ToolManager: {},
+    console: Object.assign({}, console, { error: function() {} }),
+    i18n: function(s) { return s; }
+});
+function sendInteractions(extra) {
+    GeminiInteractions.sendStreaming(Object.assign({
+        endpoint: "https://generativelanguage.googleapis.com",
+        apiKey: "AIza",
+        model: "gemini-4-argon",
+        maxTokens: 100,
+        messages: [{ role: "user", content: "hi" }],
+        geminiAuthMethod: "aistudio",
+        onChunk: function() {},
+        onComplete: function() {}
+    }, extra || {}));
+    return JSON.parse(requests.shift().body);
+}
+ok(!("temperature" in sendInteractions().generation_config), "gemini_interactions omits temperature when omitted");
+eq(sendInteractions({ temperature: 70 }).generation_config.temperature, 0.7, "gemini_interactions sends temperature / 100.0");
+eq(sendInteractions({ temperature: 0 }).generation_config.temperature, 0, "gemini_interactions sends 0 when temperature is 0");
+ok(!("thinking_level" in sendInteractions({ reasoningEffort: "default" }).generation_config),
+    "gemini_interactions omits thinking_level on default");
+ok(!("thinking_level" in sendInteractions({ reasoningEffort: "none" }).generation_config),
+    "gemini_interactions omits thinking_level on none");
+eq(sendInteractions({ reasoningEffort: "minimal" }).generation_config.thinking_level, "minimal",
+    "gemini_interactions forwards lowercase minimal thinking_level");
+eq(sendInteractions({ reasoningEffort: "xhigh" }).generation_config.thinking_level, "high",
+    "gemini_interactions clamps xhigh to high");
+ok(!("thinking_level" in sendInteractions({ reasoningEffort: "adaptive" }).generation_config),
+    "gemini_interactions omits unsupported adaptive level");
 
 // --- fetchModels (express key): models.dev candidates, verified ---
 const MODELS_DEV = JSON.stringify({ "google-vertex": { models: {
@@ -164,6 +210,7 @@ requests[2].respond(404, NOT_FOUND);
 requests.length = 0;
 eq(fm, { err: null, models: ["gemini-3.8-flash", "gemini-4-argon"] }, "unreachable models dropped");
 
+ModelCapabilities.clearModelsDevCache();
 fm = fetchModels("AQ.key");
 requests.shift().respond(200, MODELS_DEV);
 while (requests.length) requests.shift().respond(0, "");

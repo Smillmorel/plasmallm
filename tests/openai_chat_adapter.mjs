@@ -34,9 +34,10 @@ function loadModule(relPath, extraScope = {}) {
     return sandbox;
 }
 
+const Utils = loadModule("../package/contents/ui/utils.js");
 const Chat = loadModule("../package/contents/ui/adapters/openai_chat.js", {
     ToolManager: {},
-    Utils: { isOpenRouterProvider: () => false, applyOpenRouterAttribution: () => {} },
+    Utils,
     i18n: (s) => s
 });
 
@@ -85,6 +86,19 @@ function sse(delta) {
         "data: [DONE]\n\n";
 }
 
+// Temperature omission and numeric scaling (including 0).
+send();
+let tbody = JSON.parse(requests.shift().body);
+ok(!("temperature" in tbody), "openai_chat omits temperature when undefined");
+
+send({ temperature: 70 });
+tbody = JSON.parse(requests.shift().body);
+eq(tbody.temperature, 0.7, "openai_chat sends temperature / 100.0 when numeric");
+
+send({ temperature: 0 });
+tbody = JSON.parse(requests.shift().body);
+eq(tbody.temperature, 0, "openai_chat sends 0 when temperature is 0");
+
 // Reasoning placement. Gateways that decode per-request options read
 // model_options; everything else keeps the top-level field.
 let result = send({ reasoningEffort: "high" });
@@ -99,8 +113,32 @@ ok(!("reasoning_effort" in rbody), "no top-level reasoning_effort with model_opt
 
 result = send({ reasoningEffort: "off", reasoningModelOptions: true });
 rbody = JSON.parse(requests.shift().body);
-ok(!("reasoning_effort" in rbody) && !("model_options" in rbody),
+ok(!("reasoning_effort" in rbody) && !("model_options" in rbody) && !("reasoning" in rbody),
     "off sends no reasoning fields");
+
+result = send({ reasoningEffort: "default", reasoningModelOptions: true });
+rbody = JSON.parse(requests.shift().body);
+ok(!("reasoning_effort" in rbody) && !("model_options" in rbody) && !("reasoning" in rbody),
+    "default sends no reasoning fields");
+
+result = send({ reasoningEffort: "none" });
+rbody = JSON.parse(requests.shift().body);
+eq(rbody.reasoning_effort, "none", "explicit none forwards reasoning_effort=none");
+
+result = send({ reasoningEffort: "xhigh" });
+rbody = JSON.parse(requests.shift().body);
+eq(rbody.reasoning_effort, "xhigh", "expanded xhigh forwards reasoning_effort=xhigh");
+
+// OpenRouter uses unified reasoning: { effort } object (never both effort and max_tokens).
+result = send({ endpoint: "https://openrouter.ai/api/v1", reasoningEffort: "none" });
+rbody = JSON.parse(requests.shift().body);
+eq(rbody.reasoning, { effort: "none" }, "openrouter chat sends reasoning.effort=none");
+ok(!("reasoning_effort" in rbody), "openrouter chat omits top-level reasoning_effort");
+
+result = send({ endpoint: "https://openrouter.ai/api/v1", reasoningEffort: "max" });
+rbody = JSON.parse(requests.shift().body);
+eq(rbody.reasoning, { effort: "max" }, "openrouter chat sends reasoning.effort=max");
+ok(!("max_tokens" in rbody.reasoning), "openrouter reasoning object never sends both effort and max_tokens");
 
 // A call the model addressed to an advertised tool is reported to the host.
 result = send();
@@ -142,6 +180,37 @@ requests.shift().respond(200, JSON.stringify({
 }));
 eq(result.toolCalls && result.toolCalls.length, 1, "advertised fallback call reported");
 eq(result.assistantMsg && result.assistantMsg.tool_calls.length, 1, "assistant message carries the call");
+
+// Command Code Provider API requires CommandCode-Session-Id per conversation.
+send({ endpoint: "https://api.commandcode.ai/provider/v1", sessionId: "sess-cc-1" });
+let req = requests.shift();
+eq(req.headers["CommandCode-Session-Id"], "sess-cc-1", "commandcode endpoint sends CommandCode-Session-Id");
+
+send({ endpoint: "https://proxy.example/v1", providerName: "Command Code", sessionId: "sess-cc-2" });
+req = requests.shift();
+eq(req.headers["CommandCode-Session-Id"], "sess-cc-2", "commandcode provider name sends CommandCode-Session-Id");
+
+send({ endpoint: "https://api.commandcode.ai/provider/v1" });
+req = requests.shift();
+ok(!("CommandCode-Session-Id" in req.headers), "commandcode without sessionId omits header");
+
+send({ endpoint: "https://api.openai.com/v1", sessionId: "sess-other" });
+req = requests.shift();
+ok(!("CommandCode-Session-Id" in req.headers), "non-commandcode endpoint omits CommandCode-Session-Id");
+ok(!("x-session-id" in req.headers), "non-routerplus endpoint omits x-session-id");
+
+// RouterPlus uses x-session-id for prompt-cache routing.
+send({ endpoint: "https://api.routerplus.com/v1", sessionId: "sess-rp-1" });
+req = requests.shift();
+eq(req.headers["x-session-id"], "sess-rp-1", "routerplus endpoint sends x-session-id");
+
+send({ endpoint: "https://proxy.example/v1", providerName: "RouterPlus", sessionId: "sess-rp-2" });
+req = requests.shift();
+eq(req.headers["x-session-id"], "sess-rp-2", "routerplus provider name sends x-session-id");
+
+send({ endpoint: "https://api.routerplus.com/v1" });
+req = requests.shift();
+ok(!("x-session-id" in req.headers), "routerplus without sessionId omits x-session-id");
 
 if (failed) {
     console.error(failed + " failure(s)");

@@ -5,6 +5,7 @@
 
 .import "../toolManager.js" as ToolManager
 .import "../utils.js" as Utils
+.import "../modelCapabilities.js" as ModelCapabilities
 
 // Chat Completions strategy for the OpenAI-compatible adapter.
 // Dispatched by openai.js when the active provider does not use the
@@ -49,21 +50,25 @@ function setHeaders(xhr, apiKey, endpoint, opts) {
         }
     }
     // Session-affinity headers for gateways that use them for prompt-cache
-    // routing / observability (Fireworks, OpenRouter).
+    // routing / observability (Fireworks, OpenRouter, RouterPlus) or require
+    // them (Command Code Provider API).
     if (opts && opts.sessionId) {
         var pn = String(opts.providerName || "").toLowerCase();
         var ep = String(endpoint || "").toLowerCase();
         var aff = "";
         if (pn.indexOf("fireworks") !== -1 || ep.indexOf("fireworks.ai") !== -1)
             aff = "x-session-affinity";
-        else if (Utils.isOpenRouterProvider(opts.providerName, endpoint))
+        else if (Utils.isOpenRouterProvider(opts.providerName, endpoint) ||
+                 Utils.isRouterPlusProvider(opts.providerName, endpoint))
             aff = "x-session-id";
+        else if (Utils.isCommandCodeProvider(opts.providerName, endpoint))
+            aff = "CommandCode-Session-Id";
         if (aff)
             xhr.setRequestHeader(aff, opts.sessionId);
     }
-    // OpenRouter app attribution (single helper in utils.js; see there for
-    // the explicit-true opt-out rule).
-    Utils.applyOpenRouterAttribution(xhr, opts, endpoint);
+    // App attribution (single helper in utils.js; see there for the
+    // explicit-true opt-out rule).
+    Utils.applyAppAttribution(xhr, opts, endpoint);
     // Generic extra-headers path: callers (e.g. the OpenCode gateway) add
     // request headers via opts.extraHeaders = { "Name": value }.
     if (opts && opts.extraHeaders) {
@@ -110,12 +115,22 @@ function fetchModels(endpoint, apiKey, opts, callback) {
                 try {
                     var response = JSON.parse(xhr.responseText);
                     var models = [];
+                    var metaMap = {};
+                    var hasMeta = false;
                     if (response.data) {
                         for (var i = 0; i < response.data.length; i++) {
-                            models.push(response.data[i].id);
+                            var item = response.data[i];
+                            models.push(item.id);
+                            if (typeof ModelCapabilities !== "undefined") {
+                                var parsedMeta = ModelCapabilities.parseOpenRouterModelMeta(item);
+                                if (parsedMeta) {
+                                    metaMap[item.id] = parsedMeta;
+                                    hasMeta = true;
+                                }
+                            }
                         }
                     }
-                    callback(null, models, xhr.status);
+                    callback(null, models, xhr.status, hasMeta ? metaMap : null);
                 } catch (e) {
                     callback(i18n("Failed to parse models: %1", e.message), null, xhr.status);
                 }
@@ -552,16 +567,21 @@ function sendStreaming(opts) {
     };
     // Omitted when the caller strips it (providers that reject temperature on
     // some models — see adapters/requestFallback.js).
-    if (typeof temperature === "number") {
+    if (typeof temperature === "number" && !isNaN(temperature)) {
         body.temperature = temperature / 100.0;
     }
-    if (opts.reasoningEffort && opts.reasoningEffort !== "off") {
+    var effort = String(opts.reasoningEffort || "").trim().toLowerCase();
+    if (!effort || effort === "off") effort = "default";
+    if (effort !== "default") {
         if (opts.reasoningModelOptions) {
             // Some gateways (Hermes Agent) decode per-request options from
             // model_options and ignore the top-level reasoning_effort.
-            body.model_options = { reasoning_effort: opts.reasoningEffort };
+            body.model_options = { reasoning_effort: effort };
+        } else if (Utils.isOpenRouterProvider(opts.providerName, endpoint)) {
+            // OpenRouter unified reasoning object (never send both effort and max_tokens).
+            body.reasoning = { effort: effort };
         } else {
-            body.reasoning_effort = opts.reasoningEffort;
+            body.reasoning_effort = effort;
         }
     }
     if (tools && tools.length > 0) {

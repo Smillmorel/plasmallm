@@ -18,9 +18,19 @@ import org.kde.draganddrop as DragDrop
 import "profiles.js" as Profiles
 import "driverManager.js" as DriverManager
 import "utils.js" as Utils
+import "modelCapabilities.js" as ModelCapabilities
 
 PlasmaExtras.Representation {
     id: fullRep
+
+    Connections {
+        target: root
+        function onIsInlineInPanelChanged() {
+            if (!root.isInlineInPanel && Plasmoid.status === PlasmaCore.Types.AcceptingInputStatus) {
+                Plasmoid.status = PlasmaCore.Types.ActiveStatus;
+            }
+        }
+    }
 
     // Panel-local voice hotkey: same hold / toggle / auto logic as the mic button.
     // Uses Keys (press+release) so hold-to-talk works; Shortcut alone cannot see releases.
@@ -265,7 +275,8 @@ PlasmaExtras.Representation {
             { cmd: "/save",     desc: i18n("Save chat to file") },
             { cmd: "/settings", desc: i18n("Open settings") },
             { cmd: "/skills",   desc: i18n("List discovered skills and their status") },
-            { cmd: "/task",     desc: i18n("Run a saved task (/task <name>)") }
+            { cmd: "/task",     desc: i18n("Run a saved task (/task <name>)") },
+            { cmd: "/thinking", desc: i18n("Show or set thinking effort (/thinking <level>)") }
         ];
         if (root.isDriverServiceActive) {
             list.push({ cmd: "/drive", desc: i18n("Toggle Drive Desktop mode (starts handshake and auto mode)") });
@@ -955,7 +966,7 @@ PlasmaExtras.Representation {
 
             PlasmaComponents.ToolButton {
                 icon.name: "window-pin"
-                visible: Plasmoid.configuration.showIconPin && Plasmoid.formFactor !== PlasmaCore.Types.Planar
+                visible: Plasmoid.configuration.showIconPin && Plasmoid.formFactor !== PlasmaCore.Types.Planar && !root.isInlineInPanel
                 checkable: true
                 checked: Plasmoid.configuration.pin
                 Accessible.name: Plasmoid.configuration.pin ? i18n("Don't keep open") : i18n("Keep open")
@@ -1325,14 +1336,13 @@ PlasmaExtras.Representation {
                         if (!root.expanded && fullRep._voiceKeyPressActive) {
                             fullRep.handleVoiceKeyCanceled();
                         }
-                        if (root.expanded) {
-                            Plasmoid.status = PlasmaCore.Types.AcceptingInputStatus;
+                        if (root.expanded && !root.isInlineInPanel) {
                             if (fullRep.Window.window) {
                                 fullRep.Window.window.requestActivate();
                             }
                             inputField.forceActiveFocus(Qt.ShortcutFocusReason);
                             Qt.callLater(function() {
-                                if (root.expanded && inputField.enabled) {
+                                if (root.expanded && !root.isInlineInPanel && inputField.enabled) {
                                     inputField.forceActiveFocus(Qt.ShortcutFocusReason);
                                 }
                             });
@@ -1512,6 +1522,7 @@ PlasmaExtras.Representation {
                 QQC2.ScrollView {
                     id: inputScrollView
                     anchors.fill: parent
+                    focus: true
 
                     QQC2.TextArea {
                         id: inputField
@@ -1522,18 +1533,36 @@ PlasmaExtras.Representation {
                         wrapMode: Text.Wrap
                         
                         Component.onCompleted: {
-                            if (root.expanded && enabled) {
+                            if (!root.isInlineInPanel && root.expanded && enabled) {
                                 forceActiveFocus(Qt.ShortcutFocusReason);
                             }
                         }
 
+                        onPressed: function(event) {
+                            // Ask PanelView for keyboard focus before TextArea takes focus
+                            // (only when embedded directly in a panel, never in AppletPopup).
+                            if (root.isInlineInPanel && Plasmoid.status !== PlasmaCore.Types.AcceptingInputStatus) {
+                                Plasmoid.status = PlasmaCore.Types.AcceptingInputStatus;
+                            }
+                        }
+
                         onEnabledChanged: {
-                            if (root.expanded && enabled && !activeFocus) {
+                            if (enabled && !activeFocus && (
+                                    (!root.isInlineInPanel && root.expanded)
+                                    || (root.isInlineInPanel && inputScrollView.activeFocus))) {
                                 forceActiveFocus(Qt.ShortcutFocusReason);
                             }
                         }
 
                         onActiveFocusChanged: {
+                            if (root.isInlineInPanel) {
+                                if (activeFocus && fullRep.Window.window
+                                        && (fullRep.Window.window.flags & Qt.WindowDoesNotAcceptFocus)) {
+                                    Plasmoid.status = PlasmaCore.Types.AcceptingInputStatus;
+                                } else if (!activeFocus && Plasmoid.status === PlasmaCore.Types.AcceptingInputStatus) {
+                                    Plasmoid.status = PlasmaCore.Types.ActiveStatus;
+                                }
+                            }
                             if (!activeFocus && fullRep._voiceKeyPressActive) {
                                 fullRep.handleVoiceKeyCanceled();
                             }
@@ -1621,7 +1650,7 @@ PlasmaExtras.Representation {
                                 event.accepted = true;
                             } else if (slashPopup.filteredSlashCommands.length === 1) {
                                 var cmd = slashPopup.filteredSlashCommands[0].cmd;
-                                inputField.text = (cmd === "/model" || cmd === "/task" || cmd === "/profile") ? cmd + " " : cmd;
+                                inputField.text = (cmd === "/model" || cmd === "/task" || cmd === "/profile" || cmd === "/thinking") ? cmd + " " : cmd;
                                 inputField.cursorPosition = inputField.text.length;
                                 event.accepted = true;
                             } else {
@@ -1689,7 +1718,7 @@ PlasmaExtras.Representation {
                                 }
                             }
                             onClicked: {
-                                inputField.text = (modelData.cmd === "/model" || modelData.cmd === "/task" || modelData.cmd === "/profile") ? modelData.cmd + " " : modelData.cmd;
+                                inputField.text = (modelData.cmd === "/model" || modelData.cmd === "/task" || modelData.cmd === "/profile" || modelData.cmd === "/thinking") ? modelData.cmd + " " : modelData.cmd;
                                 inputField.cursorPosition = inputField.text.length;
                                 inputField.forceActiveFocus();
                             }
@@ -1861,6 +1890,53 @@ PlasmaExtras.Representation {
                                 inputField.cursorPosition = inputField.text.length;
                                 inputField.forceActiveFocus();
                             }
+                        }
+                    }
+                }
+            }
+
+            PlasmaComponents.ToolButton {
+                id: thinkingToolButton
+                readonly property string effectiveEffort: root.effectiveReasoningEffort
+                visible: (root.activeEffortChoices || []).length > 0
+                enabled: !root.isLoading && root.systemPromptReady
+                icon.name: "tools-wizard"
+                text: ModelCapabilities.effortShortLabel(effectiveEffort, i18n)
+                display: effectiveEffort === "default"
+                    ? QQC2.AbstractButton.IconOnly
+                    : QQC2.AbstractButton.TextBesideIcon
+                checkable: true
+                checked: thinkingMenu.opened
+                Accessible.name: i18n("Thinking: %1", ModelCapabilities.effortLabel(effectiveEffort, i18n))
+                PlasmaComponents.ToolTip.text: i18n("Thinking: %1", ModelCapabilities.effortLabel(effectiveEffort, i18n))
+                PlasmaComponents.ToolTip.delay: Kirigami.Units.toolTipDelay
+                PlasmaComponents.ToolTip.visible: hovered && !thinkingMenu.opened
+                onClicked: {
+                    if (thinkingMenu.opened) {
+                        thinkingMenu.close();
+                    } else {
+                        var estHeight = thinkingMenu.implicitHeight > 0
+                            ? thinkingMenu.implicitHeight
+                            : ((root.activeEffortChoices.length * Kirigami.Units.gridUnit * 2) + Kirigami.Units.smallSpacing * 2);
+                        thinkingMenu.popup(thinkingToolButton, 0, -estHeight);
+                    }
+                }
+
+                QQC2.Menu {
+                    id: thinkingMenu
+                    closePolicy: QQC2.Menu.CloseOnEscape | QQC2.Menu.CloseOnPressOutsideParent
+                }
+
+                Instantiator {
+                    model: root.activeEffortChoices
+                    onObjectAdded: function(index, object) { thinkingMenu.insertItem(index, object); }
+                    onObjectRemoved: function(index, object) { thinkingMenu.removeItem(object); }
+                    delegate: QQC2.MenuItem {
+                        text: ModelCapabilities.effortLabel(modelData, i18n)
+                        icon.name: modelData === thinkingToolButton.effectiveEffort ? "checkmark" : ""
+                        onTriggered: {
+                            root.setReasoningEffort(modelData);
+                            inputField.forceActiveFocus();
                         }
                     }
                 }

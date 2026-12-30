@@ -131,6 +131,7 @@ BaseConfigPage {
         loadValidatorProfileKey(prof, function(key) {
             CommandValidator.validate({
                 profile: {
+                    apiType: prof.apiType || "openai",
                     endpoint: ep,
                     modelName: model,
                     apiKey: key || "",
@@ -139,7 +140,7 @@ BaseConfigPage {
                 command: "rm -rf ~/.cache/plasmallm",
                 justification: "Remove the PlasmaLLM cache directory to reclaim disk space.",
                 threshold: Number(cfg_commandValidatorThreshold),
-                attribution: cfg_openrouterAttribution,
+                attribution: Profiles.resolveAttribution(prof, rootItem.effectiveFallbackAttribution()),
                 transport: {
                     chat: function(messages, cb) {
                         try {
@@ -148,7 +149,6 @@ BaseConfigPage {
                                 apiKey: key || "",
                                 model: model,
                                 messages: messages,
-                                temperature: 0,
                                 maxTokens: 512,
                                 geminiApiVariant: Api.clampGeminiApiVariant(prof.geminiApiVariant, prof.geminiAuthMethod, prof.geminiVertexAuthType),
                                 geminiAuthMethod: prof.geminiAuthMethod,
@@ -157,7 +157,7 @@ BaseConfigPage {
                                 geminiVertexAuthType: prof.geminiVertexAuthType,
                                 usesResponsesAPI: prof.usesResponsesAPI,
                                 providerName: prof.providerName,
-                                attribution: cfg_openrouterAttribution,
+                                attribution: Profiles.resolveAttribution(prof, rootItem.effectiveFallbackAttribution()),
                                 onChunk: function() {},
                                 onThinkingChunk: function() {},
                                 onComplete: function(fullText, error) {

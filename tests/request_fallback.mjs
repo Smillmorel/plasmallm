@@ -250,8 +250,8 @@ function ok(cond, msg) {
        "integration: caller sees a successful completion");
 }
 
-// 8. Integration: the Anthropic adapter handles the "deprecated" wording
-//    Claude Haiku 5.x returns; the retried message request omits temperature.
+// 8. Integration: the Anthropic adapter omits temperature by default and
+//    handles the "deprecated" wording Claude Haiku 5.x returns.
 {
     const requests = [];
     class FakeXHR {
@@ -276,6 +276,7 @@ function ok(cond, msg) {
     const sandbox = {
         console: Object.assign({}, console, { warn: function() {}, error: function() {} }),
         XMLHttpRequest: FakeXHR,
+        Utils: Utils,
         ToolManager: {},
         i18n: function(s) {
             const args = Array.prototype.slice.call(arguments, 1);
@@ -299,7 +300,7 @@ function ok(cond, msg) {
 
     ok(requests.length === 1, "anthropic: first request sent");
     ok(requests[0].url.indexOf("/messages") !== -1, "anthropic: messages endpoint");
-    ok(JSON.parse(requests[0].body).temperature === 0.7, "anthropic: first body carries temperature");
+    ok(!("temperature" in JSON.parse(requests[0].body)), "anthropic: first body omits temperature");
 
     requests[0].respond(400, JSON.stringify({
         type: "error",
@@ -318,8 +319,8 @@ function ok(cond, msg) {
        "anthropic: caller sees a successful completion");
 }
 
-// 9. Anthropic with extended thinking forces temperature=1; the retry must
-//    still drop it (newer models reject it even when thinking is enabled).
+// 9. Anthropic uses upstream adaptive thinking and omits temperature; the
+//    fallback retry preserves that request shape.
 {
     const requests = [];
     class FakeXHR {
@@ -344,6 +345,7 @@ function ok(cond, msg) {
     const sandbox = {
         console: Object.assign({}, console, { warn: function() {}, error: function() {} }),
         XMLHttpRequest: FakeXHR,
+        Utils: Utils,
         ToolManager: {},
         i18n: function(s) {
             const args = Array.prototype.slice.call(arguments, 1);
@@ -365,14 +367,14 @@ function ok(cond, msg) {
         onComplete: function() {}
     }));
 
-    ok(JSON.parse(requests[0].body).temperature === 1, "thinking: first body forces temperature 1");
+    ok(!("temperature" in JSON.parse(requests[0].body)), "thinking: first body omits temperature");
     requests[0].respond(400, JSON.stringify({
         error: { message: "`temperature` is deprecated for this model." }
     }));
     ok(requests.length === 2, "thinking: 400 triggers a retry");
     const retryBody = JSON.parse(requests[1].body);
     ok(!("temperature" in retryBody), "thinking: retry omits the forced temperature");
-    ok(retryBody.thinking && retryBody.thinking.type === "enabled", "thinking: retry keeps thinking config");
+    ok(retryBody.thinking && retryBody.thinking.type === "adaptive", "thinking: retry keeps adaptive thinking config");
 }
 
 // 10. Truncated tool call: retry once with a larger output budget.

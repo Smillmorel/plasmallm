@@ -30,9 +30,13 @@
       <label>API Key</label>
       <default></default>
     </entry>
+    <entry name="sendTemperature" type="Bool">
+      <label>Override temperature (omit temperature from requests when false)</label>
+      <default>false</default>
+    </entry>
     <entry name="temperature" type="Int">
       <label>Temperature (0-100)</label>
-      <default>70</default>
+      <default>100</default>
       <min>0</min>
       <max>100</max>
     </entry>
@@ -43,8 +47,8 @@
       <max>32768</max>
     </entry>
     <entry name="reasoningEffort" type="String">
-      <label>Reasoning effort: off, low, medium, high</label>
-      <default>off</default>
+      <label>Reasoning effort: default, none, minimal, low, medium, high, xhigh, max, auto, adaptive</label>
+      <default>default</default>
     </entry>
     <entry name="reasoningModelOptions" type="Bool">
       <label>Send reasoning via model_options (for gateways such as Hermes Agent that ignore top-level reasoning_effort)</label>
@@ -64,8 +68,12 @@
       <label>Route OpenAI-compatible requests through /v1/responses instead of /v1/chat/completions</label>
       <default>false</default>
     </entry>
+    <entry name="appAttribution" type="Bool">
+      <label>Send app-attribution headers (app name and URL only) with requests to supported providers</label>
+      <default>true</default>
+    </entry>
     <entry name="openrouterAttribution" type="Bool">
-      <label>Send app-attribution headers (app name and URL only) with OpenRouter requests so usage is credited to PlasmaLLM</label>
+      <label>Deprecated: legacy OpenRouter attribution setting, migrated into per-profile appAttribution</label>
       <default>true</default>
     </entry>
     <entry name="geminiApiVariant" type="String">
@@ -333,6 +341,10 @@ General-purpose assistant. Keep responses short (~1 paragraph) unless more detai
       <label>Cached model lists per slot (JSON object: { "apiType:providerName": ["model-a", ...] }, written at runtime)</label>
       <default></default>
     </entry>
+    <entry name="modelCapabilities" type="String">
+      <label>Cached normalized per-model capability records per slot (JSON object, written at runtime)</label>
+      <default></default>
+    </entry>
     <entry name="enableWebSearch" type="Bool">
       <label>Enable web search tool</label>
       <default>false</default>
@@ -423,7 +435,7 @@ General-purpose assistant. Keep responses short (~1 paragraph) unless more detai
       <default>false</default>
     </entry>
     <entry name="sttProviderName" type="String">
-      <label>STT provider preset name (OpenRouter, OpenAI, Custom, …)</label>
+      <label>STT provider preset name</label>
       <default></default>
     </entry>
     <entry name="sttApiEndpoint" type="String">
@@ -529,7 +541,7 @@ General-purpose assistant. Keep responses short (~1 paragraph) unless more detai
       <default>spd_say</default>
     </entry>
     <entry name="ttsProviderName" type="String">
-      <label>TTS provider preset name (OpenRouter, OpenAI, Custom)</label>
+      <label>TTS provider preset name</label>
       <default>OpenRouter</default>
     </entry>
     <entry name="ttsApiEndpoint" type="String">
@@ -655,6 +667,10 @@ General-purpose assistant. Keep responses short (~1 paragraph) unless more detai
     <entry name="skillsRescan" type="Int">
       <label>Internal: bump to request a skill directory rescan</label>
       <default>0</default>
+    </entry>
+    <entry name="runCommandUsePty" type="Bool">
+      <label>Run commands in a PTY</label>
+      <default>true</default>
     </entry>
     <entry name="useSessionMultiplexer" type="Bool">
       <label>Run commands inside a persistent session</label>
